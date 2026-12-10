@@ -97,6 +97,7 @@ class ApiClient {
     required http.Client httpClient,
     this.tokens,
     this.timeout = const Duration(seconds: 30),
+    this.uploadTimeout = const Duration(minutes: 3),
   }) : _http = httpClient;
 
   /// Root of the REST API of the shop.
@@ -108,6 +109,9 @@ class ApiClient {
 
   /// Longest wait for an answer.
   final Duration timeout;
+
+  /// Longest wait for the answer to an upload.
+  final Duration uploadTimeout;
 
   final http.Client _http;
 
@@ -220,6 +224,28 @@ class ApiClient {
   Future<void> delete(String route, {String? etag}) =>
       _send('DELETE', route, etag: etag);
 
+  /// Sends a file as `multipart/form-data`, with the text [fields], and
+  /// reads the resource created.
+  ///
+  /// An upload may take longer than another request on a slow connection:
+  /// it waits up to [uploadTimeout].
+  Future<ApiResource<T>> upload<T>(
+    String route, {
+    required FileUpload file,
+    Map<String, String> fields = const {},
+    required JsonParser<T> parse,
+  }) async {
+    final response = await _send(
+      'POST',
+      route,
+      upload: (file: file, fields: fields),
+    );
+    return ApiResource(
+      _parse(parse, _object(response), response.statusCode),
+      etag: response.etag,
+    );
+  }
+
   Map<String, dynamic> _object(_Response response) {
     final data = response.body?['data'];
     if (data is! Map<String, dynamic>) {
@@ -249,30 +275,47 @@ class ApiClient {
     String route, {
     Map<String, String> query = const {},
     Object? body,
+    _Upload? upload,
     String? etag,
     bool authenticated = true,
     bool renewed = false,
   }) async {
     final token = authenticated ? await tokens?.accessToken() : null;
 
-    final request = http.Request(method, root.uri(route, query))
-      ..headers['Accept'] = 'application/json';
+    // A request can be sent only once: it is built again after a renewal.
+    final http.BaseRequest request;
+    if (upload != null) {
+      request = http.MultipartRequest(method, root.uri(route, query))
+        ..fields.addAll(upload.fields)
+        ..files.add(
+          http.MultipartFile.fromBytes(
+            upload.file.field,
+            upload.file.bytes,
+            filename: upload.file.filename,
+          ),
+        );
+    } else {
+      final json = http.Request(method, root.uri(route, query));
+      if (body != null) {
+        json.headers['Content-Type'] = 'application/json; charset=utf-8';
+        json.body = jsonEncode(body);
+      }
+      request = json;
+    }
+    request.headers['Accept'] = 'application/json';
     if (token != null) {
       request.headers['Authorization'] = 'Bearer $token';
     }
     if (etag != null) {
       request.headers['If-Match'] = etag;
     }
-    if (body != null) {
-      request.headers['Content-Type'] = 'application/json; charset=utf-8';
-      request.body = jsonEncode(body);
-    }
 
+    final wait = upload != null ? uploadTimeout : timeout;
     final http.Response response;
     try {
       response = await http.Response.fromStream(
-        await _http.send(request).timeout(timeout),
-      ).timeout(timeout);
+        await _http.send(request).timeout(wait),
+      ).timeout(wait);
     } on TimeoutException {
       throw const ApiException(code: ApiException.timeout);
     } on SocketException {
@@ -311,6 +354,7 @@ class ApiClient {
         route,
         query: query,
         body: body,
+        upload: upload,
         etag: etag,
         authenticated: authenticated,
         renewed: true,
@@ -335,6 +379,23 @@ class ApiClient {
     }
   }
 }
+
+/// A file sent in the field [field] of a `multipart/form-data` request.
+class FileUpload {
+  const FileUpload({
+    required this.field,
+    required this.bytes,
+    required this.filename,
+  });
+
+  final String field;
+  final List<int> bytes;
+
+  /// Name of the file, whose extension the server may read.
+  final String filename;
+}
+
+typedef _Upload = ({FileUpload file, Map<String, String> fields});
 
 class _Response {
   const _Response(this.statusCode, this.body, this.etag);

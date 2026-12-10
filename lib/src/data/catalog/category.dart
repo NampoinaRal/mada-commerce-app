@@ -8,6 +8,7 @@ class Category {
     this.slug = '',
     this.description = '',
     this.parent,
+    this.imageId,
     this.productCount = 0,
   });
 
@@ -22,6 +23,10 @@ class Category {
         final int id when id > 0 => id,
         _ => null,
       },
+      imageId: switch (map['image_id']) {
+        final int id when id > 0 => id,
+        _ => null,
+      },
       productCount: map['product_count'] as int? ?? 0,
     );
   }
@@ -33,6 +38,9 @@ class Category {
 
   /// Parent category, or null at the top level.
   final int? parent;
+
+  /// Image of the category on the shop, or null.
+  final int? imageId;
 
   /// Products of any status except the trash.
   final int productCount;

@@ -93,6 +93,7 @@ class Product {
     this.priceType,
     this.regularPrice,
     this.imageId,
+    this.galleryIds = const [],
     this.categoryIds = const [],
     this.attributes = const [],
     this.variationIds = const [],
@@ -125,6 +126,9 @@ class Product {
         final int id when id > 0 => id,
         _ => null,
       },
+      galleryIds: [
+        for (final id in map['gallery_ids'] as List? ?? const []) id as int,
+      ],
       categoryIds: [
         for (final id in map['category_ids'] as List? ?? const []) id as int,
       ],
@@ -156,7 +160,12 @@ class Product {
 
   /// Fixed price in ariary, as digits, or null.
   final String? regularPrice;
+
+  /// Main image, shown in the lists and first on the product page.
   final int? imageId;
+
+  /// Other images of the product, in their order on the product page.
+  final List<int> galleryIds;
   final List<int> categoryIds;
   final List<ProductAttribute> attributes;
   final List<int> variationIds;
@@ -175,6 +184,9 @@ class Product {
   ];
 }
 
+/// Marks a field [ProductFields.copyWith] keeps, where null is a value.
+const Object _unchanged = Object();
+
 /// The fields of a product the member edits.
 class ProductFields {
   const ProductFields({
@@ -186,6 +198,8 @@ class ProductFields {
     this.sku = '',
     this.shortDescription = '',
     this.description = '',
+    this.imageId,
+    this.galleryIds = const [],
     this.categoryIds = const [],
     this.attributes = const [],
   });
@@ -200,6 +214,8 @@ class ProductFields {
     sku: product.sku,
     shortDescription: product.shortDescription,
     description: product.description,
+    imageId: product.imageId,
+    galleryIds: product.galleryIds,
     categoryIds: product.categoryIds,
     attributes: product.attributes,
   );
@@ -218,6 +234,12 @@ class ProductFields {
   final String sku;
   final String shortDescription;
   final String description;
+
+  /// Main image, or null for none.
+  final int? imageId;
+
+  /// Other images, in their order on the product page.
+  final List<int> galleryIds;
   final List<int> categoryIds;
   final List<ProductAttribute> attributes;
 
@@ -232,6 +254,8 @@ class ProductFields {
     String? sku,
     String? shortDescription,
     String? description,
+    Object? imageId = _unchanged,
+    List<int>? galleryIds,
     List<int>? categoryIds,
     List<ProductAttribute>? attributes,
   }) => ProductFields(
@@ -243,6 +267,8 @@ class ProductFields {
     sku: sku ?? this.sku,
     shortDescription: shortDescription ?? this.shortDescription,
     description: description ?? this.description,
+    imageId: identical(imageId, _unchanged) ? this.imageId : imageId as int?,
+    galleryIds: galleryIds ?? this.galleryIds,
     categoryIds: categoryIds ?? this.categoryIds,
     attributes: attributes ?? this.attributes,
   );
@@ -259,6 +285,9 @@ class ProductFields {
     'sku': sku.trim(),
     'short_description': shortDescription,
     'description': description,
+    'image_id': imageId,
+    // The order of the gallery is that of the product page.
+    'gallery_ids': galleryIds,
     'category_ids': [...categoryIds]..sort(),
     'attributes': [
       for (final attribute in attributes)
@@ -274,6 +303,13 @@ class ProductFields {
     final values = _values();
     if (priceType == PriceType.onRequest || isVariable) {
       values.remove('regular_price');
+    }
+    // A new product has no image until one is chosen.
+    if (imageId == null) {
+      values.remove('image_id');
+    }
+    if (galleryIds.isEmpty) {
+      values.remove('gallery_ids');
     }
     return {'type': isVariable ? 'variable' : 'simple', ...values};
   }

@@ -9,7 +9,7 @@ The app lets the members of a shop manage its catalogue from their phone. It tal
 
 A WordPress administrator without one of these roles cannot use the app.
 
-> **Status:** in development (`0.x`). Members sign in, manage their sessions and manage the catalogue: products with or without variations, categories and attributes. Images come next.
+> **Status:** in development (`0.x`). Members sign in, manage their sessions and manage the catalogue: products with or without variations, categories, attributes and images. The settings of the shop and its members come next.
 
 ## Requirements
 
@@ -54,6 +54,8 @@ Owners and Collaborators manage the catalogue of the shop:
 - A product is simple or has variations; the type is chosen when it is created. A simple product has a price, a whole number of ariary, or is "on request". A product with variations takes its variations from its attributes, and each variation has its own price, on request or not, and reference. Such a product is published once it has a valid variation.
 - A product has categories and attributes: global attributes of the shop with some of their values, or attributes of this product only. Each attribute can be hidden on the product page, and, for a product with variations, used for the variations.
 - The categories of the shop form a tree, and the global attributes have their values. Both are created, renamed and deleted from the app; the shop refuses to delete those still in use.
+- A product has a main image and a gallery, in the order of its page; a long press moves a gallery photo. A variation and a category can have an image. Each image is taken with the camera, chosen from the phone, or chosen among the images of the shop. Photos are reduced to 2048 pixels on their longer side before they are sent, and the shop accepts JPEG, PNG and WebP up to 10 MB.
+- "Images" lists the images of the shop, the newest first, to add one or delete one; the shop refuses to delete an image still in use.
 - Changes are sent with the ETag of what was read: when it changed on another device in the meantime, the app offers to reload it. Leaving a product form with unsaved changes asks first.
 - Products changed outside MadaCommerce are shown without being editable, with the reasons, and can be moved to the trash.
 
@@ -72,7 +74,7 @@ To try the app against a local shop, start the plugin's development site (`npm r
 
 ### Device tests
 
-`integration_test/smoke_test.dart` runs the main path of the app on an Android emulator or phone, against a real shop. It signs in, relaunches the app to reopen the session from the Android Keystore, then creates a category, an attribute with two values, and a product with a variation, which it publishes. Then it opens the sessions and signs out, taking screenshots in `build/device-screenshots/` along the way. It runs in the language of the device, taking its texts from the app's translations, and types as a member does: it taps a field, types, then closes the keyboard. When it fails, it prints the texts of the screen and takes a screenshot of it. Run it on a test shop, with an Owner account:
+`integration_test/smoke_test.dart` runs the main path of the app on an Android emulator or phone, against a real shop. It signs in, relaunches the app to reopen the session from the Android Keystore, then creates a category, an attribute with two values, and a product with a main image and a gallery photo and a variation, which it publishes. The image is drawn by the test and sent to the shop, since a test cannot drive the camera or the photos of the phone; the test waits until it loads back from the shop. Then it opens the images of the shop and the sessions, and signs out, taking screenshots in `build/device-screenshots/` along the way. It runs in the language of the device, taking its texts from the app's translations, and types as a member does: it taps a field, types, then closes the keyboard. When it fails, it prints the texts of the screen and takes a screenshot of it. Run it on a test shop, with an Owner account:
 
 ```bash
 MADACOMMERCE_SITE=http://localhost:8889 \

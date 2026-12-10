@@ -7,6 +7,7 @@ import '../../application/catalog/taxonomies_controller.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/catalog/category.dart';
 import '../dialogs.dart';
+import '../media/choose_image.dart';
 import '../routes.dart';
 
 /// The categories of the shop, as a tree.
@@ -135,6 +136,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
     text: widget.category?.description,
   );
   late int? _parent = widget.category?.parent;
+  late int? _imageId = widget.category?.imageId;
   Map<String, List<String>> _errors = const {};
   bool _busy = false;
 
@@ -162,6 +164,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
           name: _name.text,
           parent: _parent,
           description: _description.text,
+          imageId: _imageId,
         );
       } else {
         await controller.save(
@@ -172,6 +175,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
             if (_parent != category.parent) 'parent': _parent,
             if (_description.text != category.description)
               'description': _description.text,
+            if (_imageId != category.imageId) 'image_id': _imageId,
           },
         );
       }
@@ -321,6 +325,13 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
                 errorText: _errors['description']?.join('\n'),
                 alignLabelWithHint: true,
               ),
+            ),
+            const SizedBox(height: 16),
+            ImageField(
+              label: l10n.categoryImage,
+              imageId: _imageId,
+              error: _errors['image_id']?.join('\n'),
+              onChanged: _busy ? null : (id) => setState(() => _imageId = id),
             ),
           ],
         ),

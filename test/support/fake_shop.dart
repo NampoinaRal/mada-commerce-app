@@ -45,6 +45,16 @@ class FakeShop {
 
   int _taxonomyId = 10;
 
+  /// Images by ID, as the API returns them.
+  final media = <int, Map<String, dynamic>>{};
+  int _mediaId = 500;
+
+  /// Largest image the shop accepts, in bytes.
+  int maxMediaSize = 10 * 1024 * 1024;
+
+  /// Files received by `POST /media`: name and size.
+  final uploads = <({String filename, int size, String altText})>[];
+
   /// Products by ID, as the API returns them, with a `_version` for ETags.
   final products = <int, Map<String, dynamic>>{};
   int _productId = 100;
@@ -149,7 +159,10 @@ class FakeShop {
       return _error(404, 'rest_no_route');
     }
     final route = path.substring(prefix.length);
-    final body = request.body.isEmpty
+    final multipart = (request.headers['content-type'] ?? '').startsWith(
+      'multipart/form-data',
+    );
+    final body = multipart || request.body.isEmpty
         ? const <String, dynamic>{}
         : jsonDecode(request.body) as Map<String, dynamic>;
 
@@ -210,6 +223,9 @@ class FakeShop {
     }
     if (route == '/attributes' || route.startsWith('/attributes/')) {
       return _attributes(request, route, body);
+    }
+    if (route == '/media' || route.startsWith('/media/')) {
+      return _media(request, route);
     }
     if (request.method == 'DELETE' && route.startsWith('/auth/sessions/')) {
       final target = sessions[route.split('/').last];
@@ -339,6 +355,8 @@ class FakeShop {
       ..['description'] = body['description'] ?? ''
       ..['short_description'] = body['short_description'] ?? ''
       ..['category_ids'] = body['category_ids'] ?? <int>[]
+      ..['image_id'] = body['image_id']
+      ..['gallery_ids'] = body['gallery_ids'] ?? <int>[]
       ..['attributes'] = body['attributes'] ?? <Object>[];
     _nameAttributes(product);
     return _json({'data': _public(product)}, 201);
@@ -375,6 +393,15 @@ class FakeShop {
         product['price_type'] == 'fixed' &&
         (price is! String || !RegExp(r'^[1-9]\d*$').hasMatch(price))) {
       errors['regular_price'] = ['The price must be greater than zero.'];
+    }
+    if (sent['image_id'] case final int id when !media.containsKey(id)) {
+      errors['image_id'] = ['This image does not exist.'];
+    }
+    for (final (index, id)
+        in (sent['gallery_ids'] as List? ?? const []).indexed) {
+      if (!media.containsKey(id)) {
+        errors['gallery_ids.$index'] = ['This image does not exist.'];
+      }
     }
     final sku = sent['sku'];
     if (sku is String &&
@@ -739,10 +766,16 @@ extension FakeCatalog on FakeShop {
           'name': [error],
         });
       }
-      final created = addCategory(
-        (body['name'] as String).trim(),
-        parent: body['parent'] as int?,
-      )..['description'] = body['description'] ?? '';
+      if (_imageError(body) case final refusal?) {
+        return refusal;
+      }
+      final created =
+          addCategory(
+              (body['name'] as String).trim(),
+              parent: body['parent'] as int?,
+            )
+            ..['description'] = body['description'] ?? ''
+            ..['image_id'] = body['image_id'];
       return _item('category', counted(created), 201);
     }
     final category = categories[int.tryParse(route.split('/').last)];
@@ -770,6 +803,9 @@ extension FakeCatalog on FakeShop {
       return FakeShop._validation({
         'name': [error],
       });
+    }
+    if (_imageError(body) case final refusal?) {
+      return refusal;
     }
     category.addAll(body);
     _bump(category);
@@ -941,6 +977,9 @@ extension FakeCatalog on FakeShop {
       if (errors.isNotEmpty) {
         return FakeShop._validation(errors);
       }
+      if (_imageError(body) case final refusal?) {
+        return refusal;
+      }
       final created = addVariation(
         productId,
         values: [
@@ -951,7 +990,7 @@ extension FakeCatalog on FakeShop {
             ? null
             : body['regular_price'] as String?,
         sku: body['sku'] as String? ?? '',
-      );
+      )..['image_id'] = body['image_id'];
       return _item('variation', _withValidity(created), 201);
     }
     final variation = variations[int.tryParse(parts[4])];
@@ -981,11 +1020,157 @@ extension FakeCatalog on FakeShop {
     if (errors.isNotEmpty) {
       return FakeShop._validation(errors);
     }
+    if (_imageError(body) case final refusal?) {
+      return refusal;
+    }
     variation.addAll(body);
     if (variation['price_type'] == 'on_request') {
       variation['regular_price'] = null;
     }
     _bump(variation);
     return _item('variation', _withValidity(variation));
+  }
+
+  /// Adds an image as if it had been sent earlier.
+  Map<String, dynamic> addMedia({String name = 'lamba.jpg', String alt = ''}) {
+    final id = ++_mediaId;
+    final base = name.replaceAll(RegExp(r'\.\w+$'), '');
+    return media[id] = {
+      'id': id,
+      'url': '$site/wp-content/uploads/$name',
+      'thumbnail_url': '$site/wp-content/uploads/$base-150x150.jpg',
+      'width': 1200,
+      'height': 900,
+      'alt_text': alt,
+      'mime_type': 'image/jpeg',
+      'date_created': '2026-12-10T08:00:00Z',
+    };
+  }
+
+  /// Refuses an `image_id` that is not an image of the shop.
+  http.Response? _imageError(Map<String, dynamic> body) {
+    final id = body['image_id'];
+    return id is int && !media.containsKey(id)
+        ? FakeShop._validation({
+            'image_id': ['This image does not exist.'],
+          })
+        : null;
+  }
+
+  /// Whether anything uses the image [id], products in the trash included.
+  bool _usesMedia(int id) =>
+      products.values.any(
+        (p) => p['image_id'] == id || (p['gallery_ids'] as List).contains(id),
+      ) ||
+      variations.values.any((v) => v['image_id'] == id) ||
+      categories.values.any((c) => c['image_id'] == id);
+
+  http.Response _media(http.Request request, String route) {
+    if (route == '/media') {
+      if (request.method == 'POST') {
+        return _upload(request);
+      }
+      final query = request.url.queryParameters;
+      var items = media.values.toList()
+        ..sort((a, b) => (b['id'] as int).compareTo(a['id'] as int));
+      if (query['include'] case final String include) {
+        final ids = include.split(',').map(int.parse).toList();
+        if (ids.length > 100) {
+          return FakeShop._error(400, 'invalid_request');
+        }
+        items = [
+          for (final item in items)
+            if (ids.contains(item['id'])) item,
+        ];
+      }
+      final page = int.parse(query['page'] ?? '1');
+      final perPage = int.parse(query['per_page'] ?? '20');
+      final total = items.length;
+      return FakeShop._json({
+        'data': items.skip((page - 1) * perPage).take(perPage).toList(),
+        'meta': {
+          'page': page,
+          'per_page': perPage,
+          'total': total,
+          'total_pages': total == 0 ? 0 : (total + perPage - 1) ~/ perPage,
+        },
+      });
+    }
+    final item = media[int.tryParse(route.split('/').last)];
+    if (item == null) {
+      return FakeShop._error(404, 'media_not_found');
+    }
+    if (request.method == 'GET') {
+      return FakeShop._json({'data': item});
+    }
+    if (_usesMedia(item['id'] as int)) {
+      return FakeShop._error(409, 'media_in_use');
+    }
+    media.remove(item['id']);
+    return http.Response('', 204);
+  }
+
+  /// Reads the `multipart/form-data` upload: the image in `file`, its type
+  /// from its first bytes, as the plugin does.
+  http.Response _upload(http.Request request) {
+    final boundary = RegExp(r'boundary=(.+)$')
+        .firstMatch(request.headers['content-type'] ?? '')
+        ?.group(1);
+    if (boundary == null) {
+      return FakeShop._validation({
+        'file': ['Send one image in the "file" field.'],
+      });
+    }
+    final text = latin1.decode(request.bodyBytes);
+    String? filename;
+    List<int>? bytes;
+    var altText = '';
+    for (final part in text.split('--$boundary')) {
+      final headerEnd = part.indexOf('\r\n\r\n');
+      if (headerEnd < 0) {
+        continue;
+      }
+      final headers = part.substring(0, headerEnd);
+      final content = part.substring(headerEnd + 4, part.length - 2);
+      if (headers.contains('name="file"')) {
+        filename = RegExp(r'filename="([^"]*)"').firstMatch(headers)?.group(1);
+        bytes = latin1.encode(content);
+      } else if (headers.contains('name="alt_text"')) {
+        altText = utf8.decode(latin1.encode(content));
+      }
+    }
+    if (filename == null || bytes == null) {
+      return FakeShop._validation({
+        'file': ['Send one image in the "file" field.'],
+      });
+    }
+    uploads.add((filename: filename, size: bytes.length, altText: altText));
+    if (bytes.length > maxMediaSize) {
+      return FakeShop._error(422, 'media_too_large');
+    }
+    bool startsWith(List<int> magic, [int offset = 0]) =>
+        bytes!.length >= offset + magic.length &&
+        [for (var i = 0; i < magic.length; i++) bytes[offset + i] == magic[i]]
+            .every((same) => same);
+    final type = startsWith([0xFF, 0xD8, 0xFF])
+        ? 'image/jpeg'
+        : startsWith([0x89, 0x50, 0x4E, 0x47])
+        ? 'image/png'
+        : startsWith('WEBP'.codeUnits, 8)
+        ? 'image/webp'
+        : null;
+    if (type == null) {
+      return FakeShop._error(422, 'media_type_not_allowed');
+    }
+    final created = addMedia(name: filename, alt: altText)
+      ..['mime_type'] = type;
+    return http.Response(
+      jsonEncode({'data': created}),
+      201,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'location': '$site/wp-json/madacommerce/v1/media/${created['id']}',
+      },
+    );
   }
 }

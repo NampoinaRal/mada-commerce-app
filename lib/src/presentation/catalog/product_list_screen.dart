@@ -10,6 +10,7 @@ import '../../data/api/api_exception.dart';
 import '../../data/catalog/product.dart';
 import '../../data/catalog/products_api.dart';
 import '../error_messages.dart';
+import '../media/media_image.dart';
 import '../routes.dart';
 import 'product_labels.dart';
 
@@ -207,6 +208,7 @@ class _ProductTile extends StatelessWidget {
     final isDraft = product.status != ProductStatus.publish;
 
     return ListTile(
+      leading: MediaThumbnail(id: product.imageId, size: 48),
       title: Text(productName(l10n, product)),
       subtitle: Text.rich(
         TextSpan(

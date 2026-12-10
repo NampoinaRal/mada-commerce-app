@@ -70,6 +70,13 @@ class HomeScreen extends ConsumerWidget {
               onTap: () => context.push(Routes.attributes),
             ),
           ],
+          if (member.can(Capability.manageMedia))
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(l10n.homeImages),
+              subtitle: Text(l10n.homeImagesHint),
+              onTap: () => context.push(Routes.images),
+            ),
           ListTile(
             leading: const Icon(Icons.devices_outlined),
             title: Text(l10n.homeSessions),

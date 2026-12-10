@@ -54,6 +54,7 @@ class Variation {
     this.sku = '',
     this.priceType,
     this.regularPrice,
+    this.imageId,
     this.isValid = true,
     this.reasons = const [],
   });
@@ -74,6 +75,10 @@ class Variation {
         final String price when price.isNotEmpty => price,
         _ => null,
       },
+      imageId: switch (map['image_id']) {
+        final int id when id > 0 => id,
+        _ => null,
+      },
       isValid: map['is_valid'] as bool? ?? true,
       reasons: [
         for (final reason in map['reasons'] as List? ?? const [])
@@ -89,6 +94,9 @@ class Variation {
   final String sku;
   final PriceType? priceType;
   final String? regularPrice;
+
+  /// Image shown when a buyer chooses this variation.
+  final int? imageId;
 
   /// Whether it follows the rules of the catalogue: only valid variations
   /// can be bought.
@@ -106,6 +114,9 @@ class Variation {
   }
 }
 
+/// Marks a field [VariationFields.copyWith] keeps, where null is a value.
+const Object _unchanged = Object();
+
 /// The fields of a variation the member edits.
 class VariationFields {
   const VariationFields({
@@ -113,6 +124,7 @@ class VariationFields {
     this.priceType = PriceType.fixed,
     this.regularPrice = '',
     this.sku = '',
+    this.imageId,
   });
 
   /// The fields of [variation] for the variation attributes [attributes].
@@ -131,6 +143,7 @@ class VariationFields {
     priceType: variation.priceType ?? PriceType.fixed,
     regularPrice: variation.regularPrice ?? '',
     sku: variation.sku,
+    imageId: variation.imageId,
   );
 
   /// Value chosen for each variation attribute, by its position: a term ID,
@@ -140,16 +153,21 @@ class VariationFields {
   final String regularPrice;
   final String sku;
 
+  /// Image of the variation, or null for none.
+  final int? imageId;
+
   VariationFields copyWith({
     Map<int, Object?>? values,
     PriceType? priceType,
     String? regularPrice,
     String? sku,
+    Object? imageId = _unchanged,
   }) => VariationFields(
     values: values ?? this.values,
     priceType: priceType ?? this.priceType,
     regularPrice: regularPrice ?? this.regularPrice,
     sku: sku ?? this.sku,
+    imageId: identical(imageId, _unchanged) ? this.imageId : imageId as int?,
   );
 
   List<Map<String, Object?>> _attributes(List<ProductAttribute> attributes) => [
@@ -173,6 +191,7 @@ class VariationFields {
     if (priceType == PriceType.fixed)
       'regular_price': normalizePrice(regularPrice),
     'sku': sku.trim(),
+    if (imageId != null) 'image_id': imageId,
   };
 
   /// Body of the change from [before]: only the changed fields, the price
@@ -200,6 +219,9 @@ class VariationFields {
     }
     if (sku.trim() != before.sku.trim()) {
       changes['sku'] = sku.trim();
+    }
+    if (imageId != before.imageId) {
+      changes['image_id'] = imageId;
     }
     return changes;
   }

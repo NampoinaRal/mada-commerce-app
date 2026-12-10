@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Images: a main image and a gallery for each product, in the order of its page, and an image for each variation and category. An image is taken with the camera, chosen from the phone, or chosen among the images of the shop; photos are reduced before they are sent. The products and variations are listed with their image.
+- "Images" for members who manage the media: the images of the shop, the newest first, with the addition of a photo and the deletion of an image, which the shop refuses while it is in use. The messages of the shop for an image too large or of a refused type are shown in the app.
+
 - Products with variations: the type is chosen when the product is created. Their variations are listed with their price and whether they are valid, with the reasons otherwise, and are added, changed and deleted on their own screen: a value for each attribute used for variations (or any value), a price in ariary or on request, and a reference. The product is published once it has a valid variation.
 - Categories and attributes of a product: the categories are chosen in the tree of the shop, where a new one can be created; the attributes are global attributes with some of their values, a new value can be added on the way, or attributes of this product only. Each can be hidden on the product page and, for a product with variations, used for the variations.
 - Categories of the shop, as a tree: creation, renaming, moving under another category and deletion. Attributes of the shop and their values: creation, renaming, identifier, order of the values, a page per value, and deletion. The shop refuses to delete what is still used, and the app shows its reason.

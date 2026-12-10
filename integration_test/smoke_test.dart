@@ -8,13 +8,18 @@
 /// the translations of the app.
 library;
 
+import 'dart:ui' as ui;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:madacommerce/l10n/app_localizations.dart';
+import 'package:madacommerce/src/application/catalog/media_controller.dart';
+import 'package:madacommerce/src/data/catalog/photo_picker.dart';
 import 'package:madacommerce/src/data/catalog/price.dart';
 import 'package:madacommerce/src/presentation/app.dart';
+import 'package:madacommerce/src/presentation/media/media_image.dart';
 import 'package:material_ui/material_ui.dart';
 
 const site = String.fromEnvironment('MADACOMMERCE_SITE');
@@ -37,6 +42,12 @@ void main() {
       tester.pumpAndSettle(const Duration(milliseconds: 100));
 
   var failures = 0;
+
+  /// An image of the shop, loaded from the network and shown.
+  final loadedImage = find.descendant(
+    of: find.byType(MediaThumbnail),
+    matching: find.byWidgetPredicate((w) => w is RawImage && w.image != null),
+  );
 
   /// Prints the texts of the screen after [reason], and takes a screenshot
   /// of it.
@@ -125,10 +136,21 @@ void main() {
     await closeKeyboard(tester);
   }
 
-  /// Types [text] in the field of a dialog.
-  Future<void> typeInDialog(WidgetTester tester, String text) async {
+  /// Answers the text dialog with [text], then taps [action]. The keyboard
+  /// of a phone may send the answer first, with its own button: the dialog
+  /// is then closed already.
+  Future<void> answerDialog(
+    WidgetTester tester,
+    String text,
+    String action,
+  ) async {
     await tester.enterText(find.byType(TextField).last, text);
     await settle(tester);
+    final button = find.widgetWithText(TextButton, action);
+    if (button.evaluate().isNotEmpty) {
+      await tester.tap(button.last);
+      await settle(tester);
+    }
   }
 
   Future<void> screenshot(WidgetTester tester, String name) async {
@@ -147,7 +169,11 @@ void main() {
   Future<void> launch(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
-      ProviderScope(key: UniqueKey(), child: const MadaCommerceApp()),
+      ProviderScope(
+        key: UniqueKey(),
+        overrides: [photoPickerProvider.overrideWithValue(_DrawnPhotos())],
+        child: const MadaCommerceApp(),
+      ),
     );
     await settle(tester);
   }
@@ -193,13 +219,11 @@ void main() {
     await tap(tester, l10n.homeAttributes);
     await waitFor(tester, find.text(l10n.attributesAdd));
     await tap(tester, l10n.attributesAdd);
-    await typeInDialog(tester, 'Size $stamp');
-    await tap(tester, l10n.productCreate);
+    await answerDialog(tester, 'Size $stamp', l10n.productCreate);
     await waitFor(tester, find.text(l10n.attributeAddValue));
     for (final value in ['S', 'M']) {
       await tap(tester, l10n.attributeAddValue);
-      await typeInDialog(tester, value);
-      await tap(tester, l10n.add);
+      await answerDialog(tester, value, l10n.add);
       await waitFor(tester, find.text(value));
     }
     await screenshot(tester, '04-attribute');
@@ -223,6 +247,22 @@ void main() {
     await tap(tester, 'S');
     await tap(tester, 'M');
     await tap(tester, l10n.attributeDone);
+
+    // A main image sent to the shop, then shown from it over the network.
+    await tap(tester, l10n.productMainImage);
+    await tap(tester, l10n.imageTakePhoto);
+    await waitFor(tester, find.text(l10n.imageChange));
+    await waitFor(tester, loadedImage);
+    // The same image in the gallery, chosen among the shop's images.
+    await tester.tap(
+      await reveal(tester, find.byTooltip(l10n.imageGalleryAdd)),
+    );
+    await settle(tester);
+    await tap(tester, l10n.imageFromShop);
+    await waitFor(tester, find.bySemanticsLabel(l10n.imagesItem(1)));
+    await tester.tap(find.bySemanticsLabel(l10n.imagesItem(1)));
+    await settle(tester);
+    await waitFor(tester, find.byTooltip(l10n.imageGalleryRemove(1)));
     await screenshot(tester, '05-new-product');
     await tap(tester, l10n.productCreate);
     await waitFor(tester, find.text(l10n.productCreated));
@@ -246,13 +286,20 @@ void main() {
     await screenshot(tester, '08-published');
     await back(tester);
     await waitFor(tester, find.text('Akanjo $stamp'));
+    await waitFor(tester, loadedImage);
     await screenshot(tester, '09-products');
+    await back(tester);
+
+    // The images of the shop.
+    await tap(tester, l10n.homeImages);
+    await waitFor(tester, loadedImage);
+    await screenshot(tester, '10-images');
     await back(tester);
 
     // Sessions, with the name of this device.
     await tap(tester, l10n.homeSessions);
     await waitFor(tester, find.textContaining(l10n.sessionsThisDevice));
-    await screenshot(tester, '10-sessions');
+    await screenshot(tester, '11-sessions');
     await back(tester);
 
     await tap(tester, l10n.homeSignOut);
@@ -272,4 +319,29 @@ void main() {
       rethrow;
     }
   });
+}
+
+/// Photos drawn by the test, in place of the camera and the photos of the
+/// phone, which a test cannot drive: a coloured PNG of 800 × 600 pixels.
+class _DrawnPhotos implements PhotoPicker {
+  @override
+  Future<PickedPhoto?> pick(PhotoSource source) async {
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder)
+      ..drawRect(
+        const Rect.fromLTWH(0, 0, 800, 600),
+        Paint()..color = const Color(0xFF00695C),
+      )
+      ..drawCircle(
+        const Offset(400, 300),
+        180,
+        Paint()..color = const Color(0xFFFFC107),
+      );
+    final image = await recorder.endRecording().toImage(800, 600);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    return PickedPhoto(
+      bytes: png!.buffer.asUint8List(),
+      name: '${source.name}.png',
+    );
+  }
 }

@@ -277,6 +277,48 @@ void main() {
         },
       );
 
+      test('sends an upload again, whole, after renewing the token', () async {
+        var current = 'access-1';
+        when(() => tokens.accessToken()).thenAnswer((_) async => current);
+        when(() => tokens.renew('access-1')).thenAnswer((_) async {
+          current = 'access-2';
+          return true;
+        });
+        final bodies = <String>[];
+        final client = ApiClient(
+          root: root,
+          tokens: tokens,
+          httpClient: MockClient((request) async {
+            bodies.add(latin1.decode(request.bodyBytes));
+            return request.headers['Authorization'] == 'Bearer access-2'
+                ? json({
+                    'data': {'id': 7},
+                  }, status: 201)
+                : expired();
+          }),
+        );
+
+        final created = await client.upload(
+          '/media',
+          file: const FileUpload(
+            field: 'file',
+            bytes: [0xFF, 0xD8, 0xFF, 1, 2],
+            filename: 'lamba.jpg',
+          ),
+          fields: {'alt_text': 'Lamba mena'},
+          parse: product,
+        );
+
+        expect(created.data, {'id': 7});
+        expect(bodies, hasLength(2));
+        for (final body in bodies) {
+          expect(body, contains('name="file"; filename="lamba.jpg"'));
+          expect(body, contains('name="alt_text"'));
+          expect(body, contains('Lamba mena'));
+          expect(body, contains(latin1.decode([0xFF, 0xD8, 0xFF, 1, 2])));
+        }
+      });
+
       test('gives up when the token cannot be renewed', () async {
         when(() => tokens.accessToken()).thenAnswer((_) async => 'access-1');
         when(() => tokens.renew(any())).thenAnswer((_) async => false);
