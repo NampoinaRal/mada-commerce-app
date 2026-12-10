@@ -26,6 +26,10 @@ http.Response json(
 Map<String, dynamic> product(Map<String, dynamic> json) => json;
 
 void main() {
+  setUpAll(() {
+    registerFallbackValue(const ApiException(code: 'fallback'));
+  });
+
   group('ApiClient', () {
     test('reads a resource with its version', () async {
       late http.Request sent;
@@ -319,31 +323,67 @@ void main() {
         verify(() => tokens.renew(any())).called(1);
       });
 
-      test('does not renew after a revoked session', () async {
+      test(
+        'ends the session after a revoked session, without renewing',
+        () async {
+          when(() => tokens.accessToken()).thenAnswer((_) async => 'access-1');
+          when(() => tokens.sessionEnded(any())).thenAnswer((_) async {});
+          final client = ApiClient(
+            root: root,
+            tokens: tokens,
+            httpClient: MockClient(
+              (request) async => json({
+                'code': 'session_expired',
+                'message': 'Your session has expired.',
+                'data': {'status': 401},
+              }, status: 401),
+            ),
+          );
+
+          await expectLater(
+            client.get('/users/me', parse: product),
+            throwsA(
+              isA<ApiException>().having(
+                (e) => e.code,
+                'code',
+                'session_expired',
+              ),
+            ),
+          );
+          verifyNever(() => tokens.renew(any()));
+          verify(
+            () => tokens.sessionEnded(
+              any(
+                that: isA<ApiException>().having(
+                  (e) => e.code,
+                  'code',
+                  'session_expired',
+                ),
+              ),
+            ),
+          ).called(1);
+        },
+      );
+
+      test('keeps the session when a permission is missing', () async {
         when(() => tokens.accessToken()).thenAnswer((_) async => 'access-1');
         final client = ApiClient(
           root: root,
           tokens: tokens,
           httpClient: MockClient(
             (request) async => json({
-              'code': 'session_expired',
-              'message': 'Your session has expired.',
-              'data': {'status': 401},
-            }, status: 401),
+              'code': 'forbidden',
+              'message': 'Sorry.',
+              'data': {'status': 403},
+            }, status: 403),
           ),
         );
 
         await expectLater(
-          client.get('/users/me', parse: product),
-          throwsA(
-            isA<ApiException>().having(
-              (e) => e.code,
-              'code',
-              'session_expired',
-            ),
-          ),
+          client.get('/settings', parse: product),
+          throwsA(isA<ApiException>()),
         );
-        verifyNever(() => tokens.renew(any()));
+        verifyNever(() => tokens.sessionEnded(any()));
       });
 
       test('sends no token on requests without a member', () async {

@@ -9,7 +9,7 @@ The app lets the members of a shop manage its catalogue from their phone. It tal
 
 A WordPress administrator without one of these roles cannot use the app.
 
-> **Status:** in development (`0.x`). This version is the foundation of the app: signing in and the catalogue screens come next.
+> **Status:** in development (`0.x`). Members sign in and manage their sessions; the catalogue screens come next.
 
 ## Requirements
 
@@ -32,6 +32,19 @@ The code is organised in three layers, under `lib/src/`:
 | Data | `data/` | MadaCommerce API client, authentication, models |
 
 The API client (`data/api/`) follows the API contract: `data` / `meta` envelope, stable error codes, ETag and `If-Match` on changes, `Authorization: Bearer` with an automatic renewal of an expired access token, and the failures of the network. It finds the API of a shop from the address the seller types, with or without pretty permalinks, and refuses HTTP addresses: tokens never travel in clear. Debug builds accept HTTP for a shop on the development computer (`http://10.0.2.2` from the Android emulator).
+
+## Signing in and sessions
+
+The member signs in with the address of their shop and the email address and password of their WordPress account. "Forgot your password?" opens the WordPress page of the shop in the browser.
+
+Each device where a member signs in opens its own session on the shop:
+
+- The access token (15 minutes) lives in memory only. It is renewed shortly before it expires, and when the shop refuses it, one renewal at a time.
+- The refresh token (30 days, replaced at each renewal) is kept in the secure storage of the system: Android Keystore, iOS Keychain. It stays on the device: Android backups are off for the app, and the Keychain entry is not synchronised.
+- At launch, the stored session is opened again, which also gives the current role of the member. When the shop cannot be reached, the app offers to try again.
+- When the shop ends the session (closed from another device, password changed, access removed or deactivated), the app returns to the sign-in form and tells why.
+- "My sessions" lists the devices where the member is signed in, and closes one of them or all the others.
+- Signing out closes the session on the shop. When the shop cannot be reached, the app offers to sign out on the phone only.
 
 ## Development
 

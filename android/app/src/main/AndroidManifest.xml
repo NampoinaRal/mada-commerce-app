@@ -1,8 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- The app talks to the MadaCommerce API of the shop. -->
+    <!-- The app talks to the MadaCommerce API of the shop. Backups are off:
+         the session tokens are encrypted with a key of this device, and
+         must not be restored to another one. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="MadaCommerce"
+        android:allowBackup="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

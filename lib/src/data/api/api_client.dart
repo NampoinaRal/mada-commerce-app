@@ -21,7 +21,22 @@ abstract interface class AccessTokens {
   /// refused at the same time: the implementation renews once, and answers
   /// true at once when the current token is no longer [rejected].
   Future<bool> renew(String rejected);
+
+  /// The API refused a request because the session ended: closed from
+  /// another device, password changed, or access of the member removed.
+  Future<void> sessionEnded(ApiException reason);
 }
+
+/// Errors of a request with an access token telling that the session ended.
+///
+/// A `403 forbidden` is not one of them: the member lacks a permission, their
+/// session goes on.
+const sessionEndedCodes = {
+  'session_expired',
+  'refresh_token_reused',
+  'account_disabled',
+  'access_revoked',
+};
 
 /// A resource read or written, with its version for later changes.
 class ApiResource<T> {
@@ -103,7 +118,10 @@ class ApiClient {
     Map<String, String> query = const {},
   }) async {
     final response = await _send('GET', route, query: query);
-    return ApiResource(parse(_object(response)), etag: response.etag);
+    return ApiResource(
+      _parse(parse, _object(response), response.statusCode),
+      etag: response.etag,
+    );
   }
 
   /// Reads a page of a collection.
@@ -127,7 +145,7 @@ class ApiClient {
       items: data
           .map(
             (item) => item is Map<String, dynamic>
-                ? parse(item)
+                ? _parse(parse, item, response.statusCode)
                 : throw _unexpected(response.statusCode),
           )
           .toList(),
@@ -136,6 +154,26 @@ class ApiClient {
       page: count('page'),
       perPage: count('per_page'),
     );
+  }
+
+  /// Reads a list given whole, without pages, such as the sessions of the
+  /// member.
+  Future<List<T>> getAll<T>(
+    String route, {
+    required JsonParser<T> parse,
+  }) async {
+    final response = await _send('GET', route);
+    final data = response.body?['data'];
+    if (data is! List) {
+      throw _unexpected(response.statusCode);
+    }
+    return data
+        .map(
+          (item) => item is Map<String, dynamic>
+              ? _parse(parse, item, response.statusCode)
+              : throw _unexpected(response.statusCode),
+        )
+        .toList();
   }
 
   /// Creates a resource, or runs an operation that is not a change of a
@@ -154,7 +192,10 @@ class ApiClient {
       body: body,
       authenticated: authenticated,
     );
-    return ApiResource(parse(_object(response)), etag: response.etag);
+    return ApiResource(
+      _parse(parse, _object(response), response.statusCode),
+      etag: response.etag,
+    );
   }
 
   /// Sends a POST whose answer has no content, such as signing out.
@@ -169,7 +210,10 @@ class ApiClient {
     required JsonParser<T> parse,
   }) async {
     final response = await _send('PATCH', route, body: body, etag: etag);
-    return ApiResource(parse(_object(response)), etag: response.etag);
+    return ApiResource(
+      _parse(parse, _object(response), response.statusCode),
+      etag: response.etag,
+    );
   }
 
   /// Deletes a resource read at version [etag], when the API asks for it.
@@ -182,6 +226,17 @@ class ApiClient {
       throw _unexpected(response.statusCode);
     }
     return data;
+  }
+
+  /// Reads a model, telling an answer the app cannot read as unexpected.
+  T _parse<T>(JsonParser<T> parse, Map<String, dynamic> json, int status) {
+    try {
+      return parse(json);
+    } on FormatException {
+      throw _unexpected(status);
+    } on TypeError {
+      throw _unexpected(status);
+    }
   }
 
   ApiException _unexpected(int statusCode) => ApiException(
@@ -260,6 +315,10 @@ class ApiClient {
         authenticated: authenticated,
         renewed: true,
       );
+    }
+
+    if (token != null && sessionEndedCodes.contains(error.code)) {
+      await tokens!.sessionEnded(error);
     }
 
     throw error;
