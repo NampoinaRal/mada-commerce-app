@@ -31,7 +31,7 @@ The code is organised in three layers, under `lib/src/`:
 | Application | `application/` | Operations and state, with Riverpod |
 | Data | `data/` | MadaCommerce API client, authentication, models |
 
-The API client (`data/api/`) follows the API contract: `data` / `meta` envelope, stable error codes, ETag and `If-Match` on changes, `Authorization: Bearer` with an automatic renewal of an expired access token, and the failures of the network. It finds the API of a shop from the address the seller types, with or without pretty permalinks, and refuses HTTP addresses: tokens never travel in clear. Debug builds accept HTTP for a shop on the development computer (`http://10.0.2.2` from the Android emulator).
+The API client (`data/api/`) follows the API contract: `data` / `meta` envelope, stable error codes, ETag and `If-Match` on changes, `Authorization: Bearer` with an automatic renewal of an expired access token, and the failures of the network. It finds the API of a shop from the address the seller types, with or without pretty permalinks, and refuses HTTP addresses: tokens never travel in clear. Debug builds accept HTTP for a shop on the development computer (`http://localhost`, forwarded to the device with `adb reverse`).
 
 ## Signing in and sessions
 
@@ -68,7 +68,22 @@ flutter analyze
 flutter test
 ```
 
-To try the app against a local shop, start the plugin's development site (`npm run env:start` in the plugin repository, port 8888) and use `http://10.0.2.2:8888` from the Android emulator in a debug build.
+To try the app against a local shop, start the plugin's development site (`npm run env:start` in the plugin repository, port 8888), forward its port to the emulator or the phone with `adb reverse tcp:8888 tcp:8888`, and sign in with `http://localhost:8888` in a debug build. The app reaches the API at the address WordPress announces, built from the site's own address: through `http://10.0.2.2:8888`, the emulator would be sent to `localhost`, which is the emulator itself.
+
+### Device tests
+
+`integration_test/smoke_test.dart` runs the main path of the app on an Android emulator or phone, against a real shop. It signs in, relaunches the app to reopen the session from the Android Keystore, then creates a category, an attribute with two values, and a product with a variation, which it publishes. Then it opens the sessions and signs out, taking screenshots in `build/device-screenshots/` along the way. Run it on a test shop, with an Owner account:
+
+```bash
+MADACOMMERCE_SITE=http://localhost:8889 \
+MADACOMMERCE_EMAIL=owner@example.com \
+MADACOMMERCE_PASSWORD=... \
+tool/device_tests.sh [device-id]
+```
+
+The script forwards the port of a `localhost` shop to the device. Port 8889 is the plugin's tests site (`tests-cli` in wp-env), where an Owner is created with `wp user create` and the `_madacommerce_role` and `_madacommerce_status` user meta (`owner`, `active`).
+
+The emulator needs about 2.5 GB of free memory for Android 16. When its software graphics crash (`-gpu swiftshader_indirect` or `guest`), start it with the computer's graphics: `emulator -avd <name> -no-window -gpu host`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to propose a change.
 

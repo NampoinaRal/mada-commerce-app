@@ -5,6 +5,6 @@
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Debug builds only: a shop on the development computer is reached over
-         HTTP (http://10.0.2.2 from the emulator). Release builds use HTTPS. -->
+         HTTP (http://localhost, forwarded with adb reverse). Release builds use HTTPS. -->
     <application android:usesCleartextTraffic="true"/>
 </manifest>
