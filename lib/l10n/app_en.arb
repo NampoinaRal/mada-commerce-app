@@ -4,9 +4,6 @@
   "@appTitle": {
     "description": "Name of the app. Not translated."
   },
-  "welcomeTitle": "Your shop in your pocket",
-  "welcomeBody": "Manage the products of your MadaCommerce shop from your phone: prices, variations, categories and images.",
-  "welcomeComingSoon": "Signing in to your shop comes in the next version of the app.",
   "errorNetwork": "Your shop could not be reached. Check your connection and try again.",
   "errorTimeout": "Your shop is taking too long to answer. Try again in a moment.",
   "errorUnexpected": "Your shop gave an answer the app does not understand. Check the address of the shop, or try again later.",
@@ -25,5 +22,107 @@
   "errorValidation": "Some fields need your attention.",
   "errorServer": "Your shop met a problem. Try again later.",
   "errorUnknown": "Something went wrong. Try again.",
-  "retry": "Try again"
+  "retry": "Try again",
+  "startOpening": "Opening your shop…",
+  "startUnreachableTitle": "Your shop cannot be reached",
+  "startUnreachableSignOut": "Sign out",
+  "signInTitle": "Sign in to your shop",
+  "signInIntro": "Use the email address and password of your account on your shop's site.",
+  "signInAddress": "Address of the shop",
+  "signInAddressHint": "myshop.mg",
+  "signInEmail": "Email address",
+  "signInPassword": "Password",
+  "signInShowPassword": "Show the password",
+  "signInHidePassword": "Hide the password",
+  "signInSubmit": "Sign in",
+  "signInForgotPassword": "Forgot your password?",
+  "signInRequired": "Fill in this field.",
+  "signInAddressInvalid": "Enter the address of the site, for example myshop.mg.",
+  "signInAddressInsecure": "The address must start with https://: your password and your session must not travel in clear.",
+  "signInNotWordPress": "No WordPress site answers at this address. Check the address of your shop.",
+  "signInPluginMissing": "This site does not use MadaCommerce, or MadaCommerce is not active on it.",
+  "signInFailed": "Email address or password incorrect.",
+  "signInNotMember": "This account is not a member of the shop. Ask its Owner to invite you.",
+  "signInDisabled": "Your access to this shop is deactivated. Contact its Owner.",
+  "signInBrowserFailed": "The browser could not be opened.",
+  "sessionEnded": "Your session has ended: it expired, or was closed from another device or after a password change. Sign in again.",
+  "sessionAccessRevoked": "Your access to this shop was removed. Contact its Owner.",
+  "sessionDisabled": "Your access to this shop is deactivated. Contact its Owner.",
+  "sessionReused": "For your security, your session was closed. Sign in again.",
+  "homeGreeting": "Hello, {name}",
+  "@homeGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRoleOwner": "Owner of {shop}",
+  "@homeRoleOwner": {
+    "placeholders": {
+      "shop": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRoleCollaborator": "Collaborator of {shop}",
+  "@homeRoleCollaborator": {
+    "placeholders": {
+      "shop": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCatalogComingSoon": "Managing the catalogue comes in the next version of the app.",
+  "homeSessions": "My sessions",
+  "homeSessionsHint": "Devices where you are signed in",
+  "homeSignOut": "Sign out",
+  "signOutOfflineTitle": "Shop unreachable",
+  "signOutOfflineBody": "Your session could not be closed on the shop. Sign out on this phone anyway? The session stays open on the shop until it expires, or until you close it from another device.",
+  "signOutOfflineConfirm": "Sign out on this phone",
+  "cancel": "Cancel",
+  "sessionsTitle": "My sessions",
+  "sessionsIntro": "You are signed in on these devices. Close a session you do not recognise.",
+  "sessionsThisDevice": "This device",
+  "sessionsUnknownDevice": "Unknown device",
+  "sessionsLastUsed": "Last used {date}",
+  "@sessionsLastUsed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionsSince": "Signed in on {date}",
+  "@sessionsSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionsClose": "Close this session",
+  "sessionsCloseNamed": "Close the session of {device}",
+  "@sessionsCloseNamed": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionsCloseTitle": "Close this session?",
+  "sessionsCloseBody": "{device} will be signed out at its next use.",
+  "@sessionsCloseBody": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionsClosed": "Session closed.",
+  "sessionsCloseOthers": "Sign out of all other devices",
+  "sessionsCloseOthersTitle": "Sign out of all other devices?",
+  "sessionsCloseOthersBody": "Every other device will be signed out at its next use. You stay signed in on this phone.",
+  "sessionsOthersClosed": "Other devices signed out.",
+  "sessionsOnlyThisDevice": "You are signed in on this device only."
 }
