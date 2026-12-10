@@ -15,6 +15,7 @@ import '../auth/sign_in_screen.dart' show urlOpenerProvider;
 import '../dialogs.dart';
 import '../error_messages.dart';
 import '../routes.dart';
+import '../media/choose_image.dart';
 import 'categories_screen.dart' show CategoryPickerScreen;
 import 'product_attribute_screen.dart';
 import 'product_labels.dart';
@@ -77,6 +78,8 @@ String _message(AppLocalizations l10n, Object error) =>
 /// Fields of the API shown in the form.
 const _formFields = {
   'type',
+  'image_id',
+  'gallery_ids',
   'category_ids',
   'attributes',
   'name',
@@ -110,6 +113,8 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   late ProductStatus _status = _initial.status;
   late PriceType _priceType = _initial.priceType;
   late ProductType _type = _initial.type;
+  late int? _imageId = _initial.imageId;
+  late List<int> _galleryIds = _initial.galleryIds;
   late List<int> _categoryIds = _initial.categoryIds;
   late List<ProductAttribute> _attributes = _initial.attributes;
 
@@ -128,6 +133,8 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
 
   ProductFields get _fields => ProductFields(
     type: _type,
+    imageId: _imageId,
+    galleryIds: _galleryIds,
     categoryIds: _categoryIds,
     attributes: _attributes,
     name: _name.text,
@@ -166,6 +173,15 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   }
 
   String? _errorOf(String field) => _errors[field]?.join('\n');
+
+  /// Errors of the gallery, as a whole and for each image.
+  String? get _galleryError {
+    final messages = [
+      for (final MapEntry(:key, :value) in _errors.entries)
+        if (key == 'gallery_ids' || key.startsWith('gallery_ids.')) ...value,
+    ];
+    return messages.isEmpty ? null : messages.toSet().join('\n');
+  }
 
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
@@ -206,7 +222,9 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       }
       final errors = {
         for (final MapEntry(:key, :value) in error.fieldErrors.entries)
-          if (_formFields.contains(key)) key: value,
+          // The gallery has an error per image: `gallery_ids.0`.
+          if (_formFields.contains(key) || key.startsWith('gallery_ids.'))
+            key: value,
       };
       setState(() {
         _errors = errors;
@@ -487,6 +505,36 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                 onChanged: (_) => _clearError('description'),
               ),
               const SizedBox(height: 24),
+              Text(
+                l10n.productImages,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              ImageField(
+                label: l10n.productMainImage,
+                imageId: _imageId,
+                error: _errorOf('image_id'),
+                onChanged: _busy
+                    ? null
+                    : (id) => setState(() {
+                        _imageId = id;
+                        _errors = {..._errors}..remove('image_id');
+                      }),
+              ),
+              const SizedBox(height: 8),
+              GalleryField(
+                ids: _galleryIds,
+                error: _galleryError,
+                onChanged: _busy
+                    ? null
+                    : (ids) => setState(() {
+                        _galleryIds = ids;
+                        _errors = {..._errors}
+                          ..removeWhere(
+                            (key, _) => key.startsWith('gallery_ids'),
+                          );
+                      }),
+              ),
+              const SizedBox(height: 24),
               _CategoriesEntry(
                 ids: _categoryIds,
                 error: _errorOf('category_ids'),
@@ -540,7 +588,7 @@ class _VariationsEntry extends StatelessWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.style_outlined),
-            title: Text(l10n.productVariations),
+            title: Text(l10n.productVariationsOpen),
             subtitle: Text(
               isDirty
                   ? l10n.productVariationsSaveFirst

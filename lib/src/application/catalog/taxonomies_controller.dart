@@ -35,11 +35,13 @@ class CategoriesController extends AsyncNotifier<List<Category>> {
     required String name,
     int? parent,
     String description = '',
+    int? imageId,
   }) async {
     final created = await _api.create(
       name: name,
       parent: parent,
       description: description,
+      imageId: imageId,
     );
     ref.invalidateSelf();
     // Product counts change with the products, not here.

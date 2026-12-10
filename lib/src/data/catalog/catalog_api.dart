@@ -42,9 +42,15 @@ class CategoriesApi {
     required String name,
     int? parent,
     String description = '',
+    int? imageId,
   }) async => (await _client.post(
     '/categories',
-    body: {'name': name.trim(), 'parent': parent, 'description': description},
+    body: {
+      'name': name.trim(),
+      'parent': parent,
+      'description': description,
+      'image_id': ?imageId,
+    },
     parse: Category.fromJson,
   )).data;
 

@@ -45,4 +45,7 @@ abstract final class Routes {
 
   /// The attribute [id] and its values.
   static String attribute(int id) => '/attributes/$id';
+
+  /// Images of the shop.
+  static const images = '/images';
 }

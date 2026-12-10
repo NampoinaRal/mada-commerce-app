@@ -13,6 +13,8 @@ import '../../data/catalog/price.dart';
 import '../../data/catalog/product.dart';
 import '../../data/catalog/variation.dart';
 import '../dialogs.dart';
+import '../media/choose_image.dart';
+import '../media/media_image.dart';
 import '../routes.dart';
 import 'product_labels.dart';
 
@@ -181,6 +183,7 @@ class _VariationTile extends ConsumerWidget {
     final name = variationName(l10n, ref, variation, attributes);
 
     return ListTile(
+      leading: MediaThumbnail(id: variation.imageId, size: 48),
       title: Text(name),
       subtitle: Text.rich(
         TextSpan(
@@ -291,6 +294,7 @@ class _VariationFormState extends ConsumerState<_VariationForm> {
   late PriceType _priceType = _initial.priceType;
   late final _price = TextEditingController(text: _initial.regularPrice);
   late final _sku = TextEditingController(text: _initial.sku);
+  late int? _imageId = _initial.imageId;
   Map<String, List<String>> _errors = const {};
   String? _failure;
   bool _busy = false;
@@ -301,6 +305,7 @@ class _VariationFormState extends ConsumerState<_VariationForm> {
     priceType: _priceType,
     regularPrice: _price.text,
     sku: _sku.text,
+    imageId: _imageId,
   );
 
   @override
@@ -478,6 +483,22 @@ class _VariationFormState extends ConsumerState<_VariationForm> {
                 helperText: l10n.productSkuHint,
                 errorText: _errors['sku']?.join('\n'),
               ),
+            ),
+            const SizedBox(height: 16),
+            ImageField(
+              label: l10n.variationImage,
+              imageId: _imageId,
+              error: _errors['image_id']?.join('\n'),
+              onChanged: _busy
+                  ? null
+                  : (id) => setState(() {
+                      _imageId = id;
+                      _errors = {..._errors}..remove('image_id');
+                    }),
+            ),
+            Text(
+              l10n.variationImageHint,
+              style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
         ),

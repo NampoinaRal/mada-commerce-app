@@ -11,6 +11,7 @@ import 'catalog/product_form_screen.dart';
 import 'catalog/product_list_screen.dart';
 import 'catalog/variations_screen.dart';
 import 'home/home_screen.dart';
+import 'media/media_library_screen.dart';
 import 'routes.dart';
 import 'sessions/sessions_screen.dart';
 import 'start_screen.dart';
@@ -132,6 +133,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 AttributeScreen(id: _idOf(state, 'id')!),
           ),
         ],
+      ),
+      GoRoute(
+        path: Routes.images,
+        builder: (context, state) => const MediaLibraryScreen(),
       ),
     ],
   );

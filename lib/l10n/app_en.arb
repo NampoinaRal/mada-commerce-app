@@ -238,7 +238,7 @@
   },
   "productVariationsAfterCreate": "Create the product, then add its variations.",
   "productVariationsSaveFirst": "Save your changes first.",
-  "productVariationsPublishHint": "A product with variations is published once it has at least one valid variation.",
+  "productVariationsPublishHint": "A product with variations can be published once it has at least one valid variation.",
   "productCategories": "Categories",
   "productNoCategory": "No category chosen",
   "productAttributes": "Attributes",
@@ -420,5 +420,67 @@
   "add": "Add",
   "delete": "Delete",
   "changedElsewhereTitle": "Changed on another device",
-  "changedElsewhereBody": "Someone changed this since you opened it. Reload it to see their changes: yours will be lost."
+  "changedElsewhereBody": "Someone changed this since you opened it. Reload it to see their changes: yours will be lost.",
+  "homeImages": "Images",
+  "homeImagesHint": "Photos of your products and categories",
+  "productImages": "Images",
+  "productMainImage": "Main image",
+  "productVariationsOpen": "Manage the variations",
+  "variationImage": "Image of the variation",
+  "variationImageHint": "Shown when a buyer chooses this variation.",
+  "categoryImage": "Image of the category",
+  "imageTakePhoto": "Take a photo",
+  "imageFromPhone": "Choose from the phone",
+  "imageFromShop": "Choose among the shop's images",
+  "imageCameraFailed": "The camera could not be opened.",
+  "imagePhotosFailed": "The photos of the phone could not be opened.",
+  "imageSending": "Sending the image…",
+  "imageSent": "Image added to the shop.",
+  "imageNone": "No image",
+  "imageChange": "Tap to change it",
+  "imageRemove": "Remove the image",
+  "imageGallery": "Gallery",
+  "imageGalleryHint": "Other photos, in their order on the product page. Hold a photo to move it.",
+  "imageGalleryAdd": "Add a photo to the gallery",
+  "imageGalleryRemove": "Remove photo {index} from the gallery",
+  "@imageGalleryRemove": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "imagesTitle": "Images",
+  "imagesPickTitle": "Choose an image",
+  "imagesAdd": "Add an image",
+  "imagesEmpty": "No image yet. Add a photo of a product.",
+  "imagesIntro": "The images sent from MadaCommerce, and those your products use.",
+  "imagesItem": "Image {index}",
+  "@imagesItem": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "imageTitle": "Image",
+  "imageDelete": "Delete the image",
+  "imageDeleteTitle": "Delete this image?",
+  "imageDeleteBody": "The image and its files are deleted from the shop for good.",
+  "imageDeleted": "Image deleted.",
+  "imageDeleteHint": "An image can be deleted only when nothing on the site uses it any more.",
+  "imageSize": "{width} × {height} pixels",
+  "@imageSize": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "errorMediaInUse": "This image is still used on the site. Remove it from the products, categories and pages that use it first.",
+  "errorMediaTooLarge": "This image is too large for the shop.",
+  "errorMediaType": "Only JPEG, PNG and WebP images are accepted."
 }

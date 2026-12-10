@@ -19,6 +19,12 @@ String apiErrorMessage(AppLocalizations l10n, ApiException error) {
       return l10n.errorRateLimited(((seconds + 59) ~/ 60).clamp(1, 1440));
     case 'configuration_error':
       return l10n.errorConfiguration;
+    case 'media_in_use':
+      return l10n.errorMediaInUse;
+    case 'media_too_large':
+      return l10n.errorMediaTooLarge;
+    case 'media_type_not_allowed':
+      return l10n.errorMediaType;
   }
 
   if (error.isConflict) {

@@ -6,6 +6,15 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>fr</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>To take photos of your products and add them to your shop.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>To choose photos of your products and add them to your shop.</string>
 	<key>CFBundleDisplayName</key>
 	<string>MadaCommerce</string>
 	<key>CFBundleExecutable</key>
