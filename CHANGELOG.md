@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Settings of the shop, for Owners: its name, and the WhatsApp number and Messenger link buyers send their cart to, each turned on or off. A warning shows when no channel is on.
+- Members, for Owners: the members with their role and status, a search by name or email, and the change of role, the deactivation, the reactivation and the removal of access, each confirmed. Invitations: an email address is invited as a Collaborator, and an invitation is sent again or cancelled; the app tells when the site could not send the email. The refusals of the shop (last active Owner, own access, address already a member or already invited) are explained in the app.
+
 - Images: a main image and a gallery for each product, in the order of its page, and an image for each variation and category. An image is taken with the camera, chosen from the phone, or chosen among the images of the shop; photos are reduced before they are sent. The products and variations are listed with their image.
 - "Images" for members who manage the media: the images of the shop, the newest first, with the addition of a photo and the deletion of an image, which the shop refuses while it is in use. The messages of the shop for an image too large or of a refused type are shown in the app.
 

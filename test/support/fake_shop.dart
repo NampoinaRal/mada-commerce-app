@@ -59,6 +59,41 @@ class FakeShop {
   final products = <int, Map<String, dynamic>>{};
   int _productId = 100;
 
+  /// Settings of the shop.
+  final settings = <String, dynamic>{
+    'shop_name': 'Tsena',
+    'contact_channels': {
+      'whatsapp': {'enabled': false, 'phone': ''},
+      'messenger': {'enabled': false, 'url': ''},
+    },
+    '_version': 1,
+  };
+
+  /// Members by ID; Hery, who signs in, is the Owner 7.
+  final members = <int, Map<String, dynamic>>{
+    7: {
+      'id': 7,
+      'email': 'hery@tsena.mg',
+      'display_name': 'Hery',
+      'first_name': '',
+      'last_name': '',
+      'role': 'owner',
+      'status': 'active',
+      '_version': 1,
+    },
+  };
+  int _memberId = 20;
+
+  /// Invitations by ID.
+  final invitations = <int, Map<String, dynamic>>{};
+  int _invitationId = 300;
+
+  /// Addresses that received an invitation email, in order.
+  final invitationEmails = <String>[];
+
+  /// When set, the site cannot send emails.
+  bool mailFails = false;
+
   /// Adds a product as if it had been created earlier.
   Map<String, dynamic> addProduct({
     String name = 'Lamba mena',
@@ -226,6 +261,15 @@ class FakeShop {
     }
     if (route == '/media' || route.startsWith('/media/')) {
       return _media(request, route);
+    }
+    if (route == '/settings') {
+      return _settings(request, body);
+    }
+    if (route == '/users' || route.startsWith('/users/')) {
+      return _members(request, route, body, current);
+    }
+    if (route == '/invitations' || route.startsWith('/invitations/')) {
+      return _invitations(request, route, body);
     }
     if (request.method == 'DELETE' && route.startsWith('/auth/sessions/')) {
       final target = sessions[route.split('/').last];
@@ -1172,5 +1216,286 @@ extension FakeCatalog on FakeShop {
         'location': '$site/wp-json/madacommerce/v1/media/${created['id']}',
       },
     );
+  }
+}
+
+/// Settings, members and invitations of [FakeShop], as the plugin manages
+/// them for Owners.
+extension FakeShopAdmin on FakeShop {
+  Map<String, dynamic> addMember(
+    String name, {
+    String? email,
+    String role = 'collaborator',
+    String status = 'active',
+  }) {
+    final id = ++_memberId;
+    return members[id] = {
+      'id': id,
+      'email': email ?? '${name.toLowerCase()}@tsena.mg',
+      'display_name': name,
+      'first_name': '',
+      'last_name': '',
+      'role': role,
+      'status': status,
+      '_version': 1,
+    };
+  }
+
+  Map<String, dynamic> addInvitation(
+    String email, {
+    String status = 'pending',
+    DateTime? created,
+  }) {
+    final id = ++_invitationId;
+    final date = created ?? DateTime.utc(2026, 12, 8);
+    return invitations[id] = {
+      'id': id,
+      'email': email,
+      'status': status,
+      'date_created': date.toIso8601String(),
+      'date_expires': date.add(const Duration(days: 7)).toIso8601String(),
+      'invited_by': 7,
+      'accepted_by': null,
+    };
+  }
+
+  http.Response _settings(http.Request request, Map<String, dynamic> body) {
+    if (request.method == 'GET') {
+      return FakeCatalog._item('settings', {...settings, 'id': 0});
+    }
+    if (request.method != 'PATCH') {
+      return FakeShop._error(404, 'rest_no_route');
+    }
+    final refused = FakeCatalog._precondition(request, 'settings', {
+      ...settings,
+      'id': 0,
+    });
+    if (refused != null) {
+      return refused;
+    }
+    final next = jsonDecode(jsonEncode(settings)) as Map<String, dynamic>;
+    final errors = <String, List<String>>{};
+    if (body.containsKey('shop_name')) {
+      final name = (body['shop_name'] as String? ?? '').trim();
+      if (name.isEmpty) {
+        errors['shop_name'] = ['The shop name is required.'];
+      } else {
+        next['shop_name'] = name;
+      }
+    }
+    final channels = body['contact_channels'] as Map<String, dynamic>? ?? {};
+    final normalize = <String, (String, String? Function(String))>{
+      'whatsapp': (
+        'phone',
+        (value) {
+          final digits = value
+              .replaceAll(RegExp(r'[\s.\-()]'), '')
+              .replaceFirst(RegExp(r'^(\+|00)'), '');
+          return digits.isEmpty || RegExp(r'^[1-9]\d{7,14}$').hasMatch(digits)
+              ? digits
+              : null;
+        },
+      ),
+      'messenger': (
+        'url',
+        (value) =>
+            value.isEmpty ||
+                RegExp(
+                  r'^https?://(m\.me|(www\.)?(messenger|facebook)\.com)/\S+$',
+                ).hasMatch(value)
+            ? value.replaceFirst('http://', 'https://')
+            : null,
+      ),
+    };
+    for (final MapEntry(key: channel, value: (field, clean))
+        in normalize.entries) {
+      final sent = channels[channel] as Map<String, dynamic>? ?? {};
+      final current =
+          (next['contact_channels'] as Map<String, dynamic>)[channel]
+              as Map<String, dynamic>;
+      if (sent['enabled'] is bool) {
+        current['enabled'] = sent['enabled'];
+      }
+      final key = 'contact_channels.$channel.$field';
+      if (sent.containsKey(field)) {
+        final value = clean((sent[field] as String? ?? '').trim());
+        if (value == null) {
+          errors[key] = ['The $field is not valid.'];
+        } else {
+          current[field] = value;
+        }
+      }
+      if (current['enabled'] == true &&
+          current[field] == '' &&
+          !errors.containsKey(key)) {
+        errors[key] = ['Fill in this contact before enabling the channel.'];
+      }
+    }
+    if (errors.isNotEmpty) {
+      return FakeShop._validation(errors);
+    }
+    settings
+      ..addAll(next)
+      ..['_version'] = (settings['_version'] as int) + 1;
+    return FakeCatalog._item('settings', {...settings, 'id': 0});
+  }
+
+  Iterable<int> get _activeOwners => members.values
+      .where((m) => m['role'] == 'owner' && m['status'] == 'active')
+      .map((m) => m['id'] as int);
+
+  http.Response _members(
+    http.Request request,
+    String route,
+    Map<String, dynamic> body,
+    FakeSession current,
+  ) {
+    if (route == '/users' && request.method == 'GET') {
+      final sorted = members.values.toList()
+        ..sort(
+          (a, b) => (a['display_name'] as String).compareTo(
+            b['display_name'] as String,
+          ),
+        );
+      return FakeCatalog._page(sorted);
+    }
+    final parts = route.split('/');
+    final member = members[int.tryParse(parts.length > 2 ? parts[2] : '')];
+    if (member == null) {
+      return FakeShop._error(404, 'user_not_found');
+    }
+    final id = member['id'] as int;
+    if (request.method == 'GET' && parts.length == 3) {
+      return FakeCatalog._item('member', member);
+    }
+    final refused = FakeCatalog._precondition(request, 'member', member);
+    if (refused != null) {
+      return refused;
+    }
+    final actor = members.values.firstWhere(
+      (m) => m['email'] == current.email,
+    )['id'];
+    if (actor == id) {
+      return FakeShop._error(403, 'self_role_change_forbidden');
+    }
+    final losesOwner =
+        _activeOwners.toList().length == 1 && _activeOwners.single == id;
+    switch ((request.method, parts.length == 4 ? parts[3] : '')) {
+      case ('PATCH', 'role'):
+        if (body['role'] != 'owner' && body['role'] != 'collaborator') {
+          return FakeShop._validation({
+            'role': ['The role must be "owner" or "collaborator".'],
+          });
+        }
+        if (body['role'] != 'owner' && losesOwner) {
+          return FakeShop._error(409, 'last_owner_protected');
+        }
+        member['role'] = body['role'];
+      case ('PATCH', 'status'):
+        if (body['status'] != 'active' && body['status'] != 'inactive') {
+          return FakeShop._validation({
+            'status': ['The status must be "active" or "inactive".'],
+          });
+        }
+        if (body['status'] == 'inactive' && losesOwner) {
+          return FakeShop._error(409, 'last_owner_protected');
+        }
+        member['status'] = body['status'];
+        if (body['status'] == 'inactive') {
+          _endSessionsOf(member['email'] as String, 'account_disabled');
+        }
+      case ('DELETE', ''):
+        if (losesOwner) {
+          return FakeShop._error(409, 'last_owner_protected');
+        }
+        members.remove(id);
+        _endSessionsOf(member['email'] as String, 'access_revoked');
+        return http.Response('', 204);
+      default:
+        return FakeShop._error(404, 'rest_no_route');
+    }
+    FakeCatalog._bump(member);
+    return FakeCatalog._item('member', member);
+  }
+
+  void _endSessionsOf(String email, String reason) {
+    for (final session in sessions.values) {
+      if (session.email == email) {
+        session.revoked = reason;
+      }
+    }
+  }
+
+  http.Response _invitations(
+    http.Request request,
+    String route,
+    Map<String, dynamic> body,
+  ) {
+    http.Response sent(Map<String, dynamic> invitation, [int status = 200]) {
+      final delivered = !mailFails;
+      if (delivered) {
+        invitationEmails.add(invitation['email'] as String);
+      }
+      return FakeShop._json({
+        'data': {...invitation, 'email_sent': delivered},
+      }, status);
+    }
+
+    String? refuse(String email, {int? except}) {
+      if (members.values.any((m) => m['email'] == email)) {
+        return 'already_member';
+      }
+      if (invitations.values.any(
+        (i) =>
+            i['id'] != except &&
+            i['email'] == email &&
+            i['status'] == 'pending',
+      )) {
+        return 'invitation_already_active';
+      }
+      return null;
+    }
+
+    if (route == '/invitations') {
+      if (request.method == 'GET') {
+        return FakeCatalog._page(invitations.values.toList().reversed.toList());
+      }
+      final email = (body['email'] as String? ?? '').trim().toLowerCase();
+      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+        return FakeShop._validation({
+          'email': ['The email address is not valid.'],
+        });
+      }
+      if (refuse(email) case final code?) {
+        return FakeShop._error(409, code);
+      }
+      final now = DateTime.now().toUtc();
+      return sent(addInvitation(email, created: now), 201);
+    }
+    final parts = route.split('/');
+    final invitation = invitations[int.tryParse(parts[2])];
+    if (invitation == null) {
+      return FakeShop._error(404, 'invitation_not_found');
+    }
+    if (invitation['status'] == 'accepted' ||
+        invitation['status'] == 'cancelled') {
+      return FakeShop._error(409, 'invitation_not_pending');
+    }
+    if (request.method == 'DELETE' && parts.length == 3) {
+      invitation['status'] = 'cancelled';
+      return http.Response('', 204);
+    }
+    if (request.method == 'POST' && parts.length == 4 && parts[3] == 'resend') {
+      if (refuse(invitation['email'] as String, except: invitation['id'] as int)
+          case final code?) {
+        return FakeShop._error(409, code);
+      }
+      final now = DateTime.now().toUtc();
+      invitation
+        ..['status'] = 'pending'
+        ..['date_expires'] = now.add(const Duration(days: 7)).toIso8601String();
+      return sent(invitation);
+    }
+    return FakeShop._error(404, 'rest_no_route');
   }
 }

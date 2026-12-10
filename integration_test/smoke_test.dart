@@ -296,10 +296,35 @@ void main() {
     await screenshot(tester, '10-images');
     await back(tester);
 
+    // The settings of the shop, read and left unchanged.
+    await tap(tester, l10n.homeSettings);
+    await waitFor(tester, find.text(l10n.settingsShopName));
+    await screenshot(tester, '11-settings');
+    await back(tester);
+
+    // The members, then an invitation sent and cancelled.
+    await tap(tester, l10n.homeMembers);
+    await waitFor(tester, find.textContaining(l10n.memberYou('')));
+    await screenshot(tester, '12-members');
+    final invited = 'smoke-$stamp@example.com';
+    await tap(tester, l10n.invitationsAdd);
+    await answerDialog(tester, invited, l10n.inviteSend);
+    // Sent, or saved without its email on a site that sends none.
+    final actions = find.byTooltip(l10n.invitationActions(invited));
+    await waitFor(tester, actions);
+    await screenshot(tester, '13-invitation');
+    await tester.tap(actions);
+    await settle(tester);
+    await tap(tester, l10n.invitationCancel);
+    await tester.tap(find.text(l10n.invitationCancel).last);
+    await settle(tester);
+    await waitFor(tester, find.text(l10n.invitationCancelDone(invited)));
+    await back(tester);
+
     // Sessions, with the name of this device.
     await tap(tester, l10n.homeSessions);
     await waitFor(tester, find.textContaining(l10n.sessionsThisDevice));
-    await screenshot(tester, '11-sessions');
+    await screenshot(tester, '14-sessions');
     await back(tester);
 
     await tap(tester, l10n.homeSignOut);

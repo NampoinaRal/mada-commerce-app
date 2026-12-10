@@ -48,4 +48,10 @@ abstract final class Routes {
 
   /// Images of the shop.
   static const images = '/images';
+
+  /// Settings of the shop, for Owners.
+  static const settings = '/settings';
+
+  /// Members and invitations, for Owners.
+  static const members = '/members';
 }

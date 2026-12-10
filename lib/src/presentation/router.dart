@@ -14,6 +14,8 @@ import 'home/home_screen.dart';
 import 'media/media_library_screen.dart';
 import 'routes.dart';
 import 'sessions/sessions_screen.dart';
+import 'shop/members_screen.dart';
+import 'shop/settings_screen.dart';
 import 'start_screen.dart';
 
 /// Screen a member in [state] may see, when they are on [location].
@@ -137,6 +139,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.images,
         builder: (context, state) => const MediaLibraryScreen(),
+      ),
+      GoRoute(
+        path: Routes.settings,
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: Routes.members,
+        builder: (context, state) => const MembersScreen(),
       ),
     ],
   );

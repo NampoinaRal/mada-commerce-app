@@ -9,7 +9,7 @@ The app lets the members of a shop manage its catalogue from their phone. It tal
 
 A WordPress administrator without one of these roles cannot use the app.
 
-> **Status:** in development (`0.x`). Members sign in, manage their sessions and manage the catalogue: products with or without variations, categories, attributes and images. The settings of the shop and its members come next.
+> **Status:** in development (`0.x`). Members sign in, manage their sessions and manage the catalogue: products with or without variations, categories, attributes and images. Owners also manage the settings of the shop, its members and the invitations.
 
 ## Requirements
 
@@ -59,6 +59,14 @@ Owners and Collaborators manage the catalogue of the shop:
 - Changes are sent with the ETag of what was read: when it changed on another device in the meantime, the app offers to reload it. Leaving a product form with unsaved changes asks first.
 - Products changed outside MadaCommerce are shown without being editable, with the reasons, and can be moved to the trash.
 
+## Settings and members
+
+Owners also manage the shop, as in WordPress Admin; Collaborators do not see these screens:
+
+- "Shop settings": the name of the shop, and the channels buyers send their cart on: a WhatsApp number in international format and a Messenger link, each turned on or off. The shop keeps the number in digits only, and the app shows it as kept. Leaving the form with unsaved changes asks first.
+- "Members": the members of the shop, searched by name or email, with their role and status. An Owner makes a member Owner or Collaborator, deactivates or reactivates them, or removes their access; each change is confirmed. A deactivated member, or one whose access is removed, is signed out of the app at once. Nobody changes their own role, status or access, and the shop keeps at least one active Owner.
+- "Invitations": an Owner invites an email address as a Collaborator; the person receives a link valid for seven days. An invitation waiting for an answer, or expired, can be sent again, with a new link, or cancelled. The app tells when the site could not send the email.
+
 ## Development
 
 ```bash
@@ -74,7 +82,7 @@ To try the app against a local shop, start the plugin's development site (`npm r
 
 ### Device tests
 
-`integration_test/smoke_test.dart` runs the main path of the app on an Android emulator or phone, against a real shop. It signs in, relaunches the app to reopen the session from the Android Keystore, then creates a category, an attribute with two values, and a product with a main image and a gallery photo and a variation, which it publishes. The image is drawn by the test and sent to the shop, since a test cannot drive the camera or the photos of the phone; the test waits until it loads back from the shop. Then it opens the images of the shop and the sessions, and signs out, taking screenshots in `build/device-screenshots/` along the way. It runs in the language of the device, taking its texts from the app's translations, and types as a member does: it taps a field, types, then closes the keyboard. When it fails, it prints the texts of the screen and takes a screenshot of it. Run it on a test shop, with an Owner account:
+`integration_test/smoke_test.dart` runs the main path of the app on an Android emulator or phone, against a real shop. It signs in, relaunches the app to reopen the session from the Android Keystore, then creates a category, an attribute with two values, and a product with a main image and a gallery photo and a variation, which it publishes. The image is drawn by the test and sent to the shop, since a test cannot drive the camera or the photos of the phone; the test waits until it loads back from the shop. Then it opens the images of the shop, the settings without changing them and the members, where it sends an invitation to an `@example.com` address and cancels it, then the sessions, and signs out, taking screenshots in `build/device-screenshots/` along the way. It runs in the language of the device, taking its texts from the app's translations, and types as a member does: it taps a field, types, then closes the keyboard. When it fails, it prints the texts of the screen and takes a screenshot of it. Run it on a test shop, with an Owner account:
 
 ```bash
 MADACOMMERCE_SITE=http://localhost:8889 \
