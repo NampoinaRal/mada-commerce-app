@@ -44,13 +44,18 @@ class HomeScreen extends ConsumerWidget {
                       ? l10n.homeRoleOwner(shop)
                       : l10n.homeRoleCollaborator(shop),
                 ),
-                const SizedBox(height: 16),
-                Text(l10n.homeCatalogComingSoon),
               ],
             ),
           ),
           const SizedBox(height: 16),
           const Divider(),
+          if (member.can(Capability.manageCatalog))
+            ListTile(
+              leading: const Icon(Icons.inventory_2_outlined),
+              title: Text(l10n.homeProducts),
+              subtitle: Text(l10n.homeProductsHint),
+              onTap: () => context.push(Routes.products),
+            ),
           ListTile(
             leading: const Icon(Icons.devices_outlined),
             title: Text(l10n.homeSessions),

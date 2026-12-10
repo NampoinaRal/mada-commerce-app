@@ -9,7 +9,7 @@ The app lets the members of a shop manage its catalogue from their phone. It tal
 
 A WordPress administrator without one of these roles cannot use the app.
 
-> **Status:** in development (`0.x`). Members sign in and manage their sessions; the catalogue screens come next.
+> **Status:** in development (`0.x`). Members sign in, manage their sessions, and list, create and edit simple products. Variations, categories, attributes and images come next.
 
 ## Requirements
 
@@ -45,6 +45,15 @@ Each device where a member signs in opens its own session on the shop:
 - When the shop ends the session (closed from another device, password changed, access removed or deactivated), the app returns to the sign-in form and tells why.
 - "My sessions" lists the devices where the member is signed in, and closes one of them or all the others.
 - Signing out closes the session on the shop. When the shop cannot be reached, the app offers to sign out on the phone only.
+
+## Products
+
+Owners and Collaborators manage the products of the shop:
+
+- The list shows the price, drafts and products changed outside MadaCommerce. It searches by name or reference, filters published products and drafts, sorts by last change or name, and loads the next products while scrolling.
+- A new product is a simple product, created as a draft. Its price is a whole number of ariary, or "on request" when no price is shown.
+- Changes are sent with the ETag of the product: when it was changed on another device in the meantime, the app offers to reload it. Leaving a form with unsaved changes asks first.
+- Variable products, and products changed outside MadaCommerce, are shown without being editable, with the reasons, and can be moved to the trash.
 
 ## Development
 

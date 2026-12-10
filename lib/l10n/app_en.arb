@@ -73,7 +73,6 @@
       }
     }
   },
-  "homeCatalogComingSoon": "Managing the catalogue comes in the next version of the app.",
   "homeSessions": "My sessions",
   "homeSessionsHint": "Devices where you are signed in",
   "homeSignOut": "Sign out",
@@ -124,5 +123,100 @@
   "sessionsCloseOthersTitle": "Sign out of all other devices?",
   "sessionsCloseOthersBody": "Every other device will be signed out at its next use. You stay signed in on this phone.",
   "sessionsOthersClosed": "Other devices signed out.",
-  "sessionsOnlyThisDevice": "You are signed in on this device only."
+  "sessionsOnlyThisDevice": "You are signed in on this device only.",
+  "homeProducts": "Products",
+  "homeProductsHint": "Add, change and publish your products",
+  "productsTitle": "Products",
+  "productsSearch": "Search by name or reference",
+  "productsFilterAll": "All",
+  "productsFilterPublished": "Published",
+  "productsFilterDrafts": "Drafts",
+  "productsSortRecent": "Last changed first",
+  "productsSortName": "By name",
+  "productsSort": "Sort",
+  "productsAdd": "Add a product",
+  "productsCount": "{count, plural, =1{1 product} other{{count} products}}",
+  "@productsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productsEmpty": "No products yet. Add your first product: it stays a draft until you publish it.",
+  "productsNoMatch": "No product matches this search.",
+  "productsLoadMoreFailed": "The next products could not be loaded.",
+  "productUnnamed": "(No name)",
+  "productDraft": "Draft",
+  "productPublished": "Published",
+  "productPriceOnRequest": "Price on request",
+  "productPricePerVariation": "Price per variation",
+  "productNeedsAttention": "Changed outside MadaCommerce",
+  "productNewTitle": "New product",
+  "productEditTitle": "Edit product",
+  "productSave": "Save",
+  "productCreate": "Create",
+  "productName": "Name",
+  "productPublishSwitch": "Published",
+  "productPublishHint": "Visible on the shop. Off: kept as a draft, visible to members only.",
+  "productPrice": "Price",
+  "productFixedPrice": "Fixed price",
+  "productOnRequest": "On request",
+  "productOnRequestHint": "No price is shown: buyers ask for it.",
+  "productAmount": "Price in ariary",
+  "productAmountHint": "A whole number, without decimals.",
+  "productAmountShown": "Shown as {price}.",
+  "@productAmountShown": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "productAmountInvalid": "Enter a whole number of ariary greater than zero.",
+  "productSku": "Reference (SKU)",
+  "productSkuHint": "Optional. Must be unique in the shop.",
+  "productShortDescription": "Short description",
+  "productShortDescriptionHint": "Shown next to the price on the product page.",
+  "productDescription": "Description",
+  "productNameRequired": "Give the product a name.",
+  "productCreated": "Product created.",
+  "productSaved": "Product saved.",
+  "productFixErrors": "Check the fields marked in red.",
+  "productViewOnShop": "View on the shop",
+  "productDelete": "Move to the trash",
+  "productDeleteTitle": "Move this product to the trash?",
+  "productDeleteBody": "“{name}” is removed from the shop. A WordPress administrator can restore it from the trash.",
+  "@productDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productDeleted": "“{name}” was moved to the trash.",
+  "@productDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productConflictTitle": "Changed on another device",
+  "productConflictBody": "Someone changed this product since you opened it. Reload it to see their changes: yours will be lost.",
+  "productReload": "Reload",
+  "productDiscardTitle": "Discard your changes?",
+  "productDiscardBody": "The changes you made to this product are not saved.",
+  "productDiscard": "Discard",
+  "productKeepEditing": "Keep editing",
+  "productVariableNotice": "Variable products can be changed in the app soon. Until then, change them in WordPress Admin, MadaCommerce > Catalogue.",
+  "productIncompatibleNotice": "This product was changed outside MadaCommerce, so it cannot be changed here. You can still move it to the trash.",
+  "reasonUnsupportedType": "This type of product is not managed by MadaCommerce.",
+  "reasonInvalidPrice": "The price is not a whole number of ariary.",
+  "reasonOnRequestHasPrice": "The product is on request but still has a price.",
+  "reasonSalePrice": "The product has a sale price, which MadaCommerce does not use.",
+  "reasonParentPrice": "The variable product has its own price; prices belong to its variations.",
+  "reasonVariationAttributes": "A variation does not match the attributes of the product.",
+  "reasonNoValidVariation": "The product is published without any valid variation.",
+  "reasonOther": "Another setting of this product is not managed by MadaCommerce."
 }
