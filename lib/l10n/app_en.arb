@@ -1,0 +1,29 @@
+{
+  "@@locale": "en",
+  "appTitle": "MadaCommerce",
+  "@appTitle": {
+    "description": "Name of the app. Not translated."
+  },
+  "welcomeTitle": "Your shop in your pocket",
+  "welcomeBody": "Manage the products of your MadaCommerce shop from your phone: prices, variations, categories and images.",
+  "welcomeComingSoon": "Signing in to your shop comes in the next version of the app.",
+  "errorNetwork": "Your shop could not be reached. Check your connection and try again.",
+  "errorTimeout": "Your shop is taking too long to answer. Try again in a moment.",
+  "errorUnexpected": "Your shop gave an answer the app does not understand. Check the address of the shop, or try again later.",
+  "errorRateLimited": "Too many attempts. Try again in {minutes, plural, =1{1 minute} other{{minutes} minutes}}.",
+  "@errorRateLimited": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "errorConfiguration": "Your shop is not set up correctly. Its Owner can check the MadaCommerce setup in WordPress.",
+  "errorForbidden": "You are not allowed to do this.",
+  "errorNotFound": "This item no longer exists. It may have been deleted.",
+  "errorConflict": "This item was changed by someone else since you opened it. Reload it to see the changes.",
+  "errorValidation": "Some fields need your attention.",
+  "errorServer": "Your shop met a problem. Try again later.",
+  "errorUnknown": "Something went wrong. Try again.",
+  "retry": "Try again"
+}

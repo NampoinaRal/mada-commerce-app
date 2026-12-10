@@ -1,0 +1,19 @@
+{
+  "@@locale": "fr",
+  "appTitle": "MadaCommerce",
+  "welcomeTitle": "Votre boutique dans votre poche",
+  "welcomeBody": "Gérez les produits de votre boutique MadaCommerce depuis votre téléphone : prix, variations, catégories et images.",
+  "welcomeComingSoon": "La connexion à votre boutique arrive dans la prochaine version de l'application.",
+  "errorNetwork": "Votre boutique est injoignable. Vérifiez votre connexion et réessayez.",
+  "errorTimeout": "Votre boutique met trop de temps à répondre. Réessayez dans un instant.",
+  "errorUnexpected": "Votre boutique a donné une réponse que l'application ne comprend pas. Vérifiez l'adresse de la boutique ou réessayez plus tard.",
+  "errorRateLimited": "Trop de tentatives. Réessayez dans {minutes, plural, =1{1 minute} other{{minutes} minutes}}.",
+  "errorConfiguration": "Votre boutique n'est pas configurée correctement. Son Owner peut vérifier la configuration de MadaCommerce dans WordPress.",
+  "errorForbidden": "Vous n'avez pas l'autorisation de faire cela.",
+  "errorNotFound": "Cet élément n'existe plus. Il a peut-être été supprimé.",
+  "errorConflict": "Cet élément a été modifié par quelqu'un d'autre depuis son ouverture. Rechargez-le pour voir les modifications.",
+  "errorValidation": "Certains champs demandent votre attention.",
+  "errorServer": "Votre boutique a rencontré un problème. Réessayez plus tard.",
+  "errorUnknown": "Une erreur est survenue. Réessayez.",
+  "retry": "Réessayer"
+}
