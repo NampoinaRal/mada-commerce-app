@@ -3,12 +3,17 @@
 /// Run it with `tool/device_tests.sh`, which gives the shop and the account
 /// of an Owner through `--dart-define`. The test creates its own category,
 /// attribute and product, named with the time of the run.
+///
+/// It runs in the language of the device: the texts it looks for come from
+/// the translations of the app.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:madacommerce/l10n/app_localizations.dart';
+import 'package:madacommerce/src/data/catalog/price.dart';
 import 'package:madacommerce/src/presentation/app.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,10 +25,38 @@ void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   final stamp = DateTime.now().millisecondsSinceEpoch.toString().substring(7);
 
+  // The language the app shows on this device, English otherwise.
+  final language = binding.platformDispatcher.locale.languageCode;
+  final l10n = lookupAppLocalizations(
+    AppLocalizations.supportedLocales.any((l) => l.languageCode == language)
+        ? Locale(language)
+        : const Locale('en'),
+  );
+
   Future<void> settle(WidgetTester tester) =>
       tester.pumpAndSettle(const Duration(milliseconds: 100));
 
   var failures = 0;
+
+  /// Prints the texts of the screen after [reason], and takes a screenshot
+  /// of it.
+  Future<void> describeScreen(String reason) async {
+    final texts = find
+        .byType(Text)
+        .evaluate()
+        .map((e) => (e.widget as Text).data ?? '')
+        .where((text) => text.isNotEmpty);
+    debugPrint(reason);
+    debugPrint('On the screen: ${texts.join(' | ')}');
+    await binding.takeScreenshot('failure-${++failures}');
+  }
+
+  /// When [finder] finds nothing, describes the screen.
+  Future<void> explainMissing(Finder finder) async {
+    if (finder.evaluate().isEmpty) {
+      await describeScreen('Not found: $finder');
+    }
+  }
 
   /// Waits for [finder], the shop answering over the network. When it does
   /// not come, prints the texts of the screen and takes a screenshot of it.
@@ -32,16 +65,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     await tester.pumpAndSettle();
-    if (finder.evaluate().isEmpty) {
-      final texts = find
-          .byType(Text)
-          .evaluate()
-          .map((e) => (e.widget as Text).data ?? '')
-          .where((text) => text.isNotEmpty);
-      debugPrint('Not found: $finder');
-      debugPrint('On the screen: ${texts.join(' | ')}');
-      await binding.takeScreenshot('failure-${++failures}');
-    }
+    await explainMissing(finder);
     expect(finder, findsWidgets);
   }
 
@@ -70,6 +94,7 @@ void main() {
         // Not in this direction.
       }
     }
+    await explainMissing(finder);
     await tester.ensureVisible(finder.last);
     await settle(tester);
     return finder.last;
@@ -80,11 +105,29 @@ void main() {
     await settle(tester);
   }
 
+  /// Closes the keyboard of the device, as a member does before scrolling
+  /// on: while it moves, the screen keeps the focused field in sight.
+  Future<void> closeKeyboard(WidgetTester tester) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    for (var i = 0; i < 30 && tester.view.viewInsets.bottom > 0; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await settle(tester);
+  }
+
+  /// Types [text] in the field [label] as a member does: taps the field,
+  /// types, then closes the keyboard.
   Future<void> type(WidgetTester tester, String label, String text) async {
-    await tester.enterText(
-      await reveal(tester, find.widgetWithText(TextField, label)),
-      text,
-    );
+    final field = find.widgetWithText(TextField, label);
+    await tester.tap(await reveal(tester, field));
+    await settle(tester);
+    await tester.enterText(field.last, text);
+    await closeKeyboard(tester);
+  }
+
+  /// Types [text] in the field of a dialog.
+  Future<void> typeInDialog(WidgetTester tester, String text) async {
+    await tester.enterText(find.byType(TextField).last, text);
     await settle(tester);
   }
 
@@ -93,8 +136,10 @@ void main() {
     await binding.takeScreenshot(name);
   }
 
+  /// Taps the back arrow of the screen. `pageBack()` finds it by its
+  /// English tooltip only.
   Future<void> back(WidgetTester tester) async {
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton).last);
     await settle(tester);
   }
 
@@ -117,45 +162,44 @@ void main() {
     await const FlutterSecureStorage().deleteAll();
   });
 
-  testWidgets('signs in, keeps the session and manages the catalogue', (
-    tester,
-  ) async {
+  /// The path of a member through the app.
+  Future<void> path(WidgetTester tester) async {
     await launch(tester);
-    await waitFor(tester, find.text('Sign in to your shop'));
+    await waitFor(tester, find.text(l10n.signInTitle));
     await screenshot(tester, '01-sign-in');
 
-    await type(tester, 'Address of the shop', site);
-    await type(tester, 'Email address', email);
-    await type(tester, 'Password', password);
-    await tap(tester, 'Sign in');
-    await waitFor(tester, find.textContaining('Hello, '));
+    await type(tester, l10n.signInAddress, site);
+    await type(tester, l10n.signInEmail, email);
+    await type(tester, l10n.signInPassword, password);
+    await tap(tester, l10n.signInSubmit);
+    await waitFor(tester, find.textContaining(l10n.homeGreeting('')));
     await screenshot(tester, '02-home');
 
     // A new launch opens the session kept in the Android Keystore.
     await launch(tester);
-    await waitFor(tester, find.textContaining('Hello, '));
+    await waitFor(tester, find.textContaining(l10n.homeGreeting('')));
 
     // Category.
-    await tap(tester, 'Categories');
-    await waitFor(tester, find.text('Add a category'));
-    await tap(tester, 'Add a category');
-    await type(tester, 'Name', 'Smoke $stamp');
-    await tap(tester, 'Create');
+    await tap(tester, l10n.homeCategories);
+    await waitFor(tester, find.text(l10n.categoriesAdd));
+    await tap(tester, l10n.categoriesAdd);
+    await type(tester, l10n.categoryName, 'Smoke $stamp');
+    await tap(tester, l10n.productCreate);
     await waitFor(tester, find.text('Smoke $stamp'));
     await screenshot(tester, '03-categories');
     await back(tester);
 
     // Attribute and its values.
-    await tap(tester, 'Attributes');
-    await waitFor(tester, find.text('Add an attribute'));
-    await tap(tester, 'Add an attribute');
-    await tester.enterText(find.byType(TextField).last, 'Size $stamp');
-    await tap(tester, 'Create');
-    await waitFor(tester, find.text('Add a value'));
+    await tap(tester, l10n.homeAttributes);
+    await waitFor(tester, find.text(l10n.attributesAdd));
+    await tap(tester, l10n.attributesAdd);
+    await typeInDialog(tester, 'Size $stamp');
+    await tap(tester, l10n.productCreate);
+    await waitFor(tester, find.text(l10n.attributeAddValue));
     for (final value in ['S', 'M']) {
-      await tap(tester, 'Add a value');
-      await tester.enterText(find.byType(TextField).last, value);
-      await tap(tester, 'Add');
+      await tap(tester, l10n.attributeAddValue);
+      await typeInDialog(tester, value);
+      await tap(tester, l10n.add);
       await waitFor(tester, find.text(value));
     }
     await screenshot(tester, '04-attribute');
@@ -163,42 +207,42 @@ void main() {
     await back(tester);
 
     // Product with variations.
-    await tap(tester, 'Products');
-    await waitFor(tester, find.text('Add a product'));
-    await tap(tester, 'Add a product');
-    await type(tester, 'Name', 'Akanjo $stamp');
-    await type(tester, 'Short description', 'Cotton shirt');
-    await tap(tester, 'With variations');
-    await tap(tester, 'No category chosen');
+    await tap(tester, l10n.homeProducts);
+    await waitFor(tester, find.text(l10n.productsAdd));
+    await tap(tester, l10n.productsAdd);
+    await type(tester, l10n.productName, 'Akanjo $stamp');
+    await type(tester, l10n.productShortDescription, 'Cotton shirt');
+    await tap(tester, l10n.productTypeVariable);
+    await tap(tester, l10n.productNoCategory);
     await waitFor(tester, find.text('Smoke $stamp'));
     await tap(tester, 'Smoke $stamp');
-    await tap(tester, 'Done');
-    await tap(tester, 'Add an attribute');
+    await tap(tester, l10n.attributeDone);
+    await tap(tester, l10n.productAddAttribute);
     await tap(tester, 'Size $stamp');
     await waitFor(tester, find.text('M'));
     await tap(tester, 'S');
     await tap(tester, 'M');
-    await tap(tester, 'Done');
+    await tap(tester, l10n.attributeDone);
     await screenshot(tester, '05-new-product');
-    await tap(tester, 'Create');
-    await waitFor(tester, find.text('Product created.'));
+    await tap(tester, l10n.productCreate);
+    await waitFor(tester, find.text(l10n.productCreated));
 
-    await tap(tester, 'No variation yet');
-    await waitFor(tester, find.text('Add a variation'));
-    await tap(tester, 'Add a variation');
-    await tap(tester, 'Any Size $stamp');
+    await tap(tester, l10n.productVariationsSummary(0));
+    await waitFor(tester, find.text(l10n.variationsAdd));
+    await tap(tester, l10n.variationsAdd);
+    await tap(tester, l10n.variationAnyValue('Size $stamp'));
     await tap(tester, 'M');
-    await type(tester, 'Price in ariary', '25000');
+    await type(tester, l10n.productAmount, '25000');
     await screenshot(tester, '06-variation');
-    await tap(tester, 'Add');
-    await waitFor(tester, find.text('25 000 Ar'));
+    await tap(tester, l10n.add);
+    await waitFor(tester, find.text(formatPrice('25000')));
     await screenshot(tester, '07-variations');
     await back(tester);
 
-    await waitFor(tester, find.text('1 variation'));
-    await tap(tester, 'Published');
-    await tap(tester, 'Save');
-    await waitFor(tester, find.text('Product saved.'));
+    await waitFor(tester, find.text(l10n.productVariationsSummary(1)));
+    await tap(tester, l10n.productPublishSwitch);
+    await tap(tester, l10n.productSave);
+    await waitFor(tester, find.text(l10n.productSaved));
     await screenshot(tester, '08-published');
     await back(tester);
     await waitFor(tester, find.text('Akanjo $stamp'));
@@ -206,15 +250,26 @@ void main() {
     await back(tester);
 
     // Sessions, with the name of this device.
-    await tap(tester, 'My sessions');
-    await waitFor(tester, find.textContaining('This device'));
+    await tap(tester, l10n.homeSessions);
+    await waitFor(tester, find.textContaining(l10n.sessionsThisDevice));
     await screenshot(tester, '10-sessions');
     await back(tester);
 
-    await tap(tester, 'Sign out');
-    await waitFor(tester, find.text('Sign in to your shop'));
+    await tap(tester, l10n.homeSignOut);
+    await waitFor(tester, find.text(l10n.signInTitle));
     expect(await const FlutterSecureStorage().readAll(), {
       'madacommerce.last_site': isNotEmpty,
     });
+  }
+
+  testWidgets('signs in, keeps the session and manages the catalogue', (
+    tester,
+  ) async {
+    try {
+      await path(tester);
+    } catch (_) {
+      await describeScreen('Failed');
+      rethrow;
+    }
   });
 }

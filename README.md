@@ -72,7 +72,7 @@ To try the app against a local shop, start the plugin's development site (`npm r
 
 ### Device tests
 
-`integration_test/smoke_test.dart` runs the main path of the app on an Android emulator or phone, against a real shop. It signs in, relaunches the app to reopen the session from the Android Keystore, then creates a category, an attribute with two values, and a product with a variation, which it publishes. Then it opens the sessions and signs out, taking screenshots in `build/device-screenshots/` along the way. Run it on a test shop, with an Owner account:
+`integration_test/smoke_test.dart` runs the main path of the app on an Android emulator or phone, against a real shop. It signs in, relaunches the app to reopen the session from the Android Keystore, then creates a category, an attribute with two values, and a product with a variation, which it publishes. Then it opens the sessions and signs out, taking screenshots in `build/device-screenshots/` along the way. It runs in the language of the device, taking its texts from the app's translations, and types as a member does: it taps a field, types, then closes the keyboard. When it fails, it prints the texts of the screen and takes a screenshot of it. Run it on a test shop, with an Owner account:
 
 ```bash
 MADACOMMERCE_SITE=http://localhost:8889 \
