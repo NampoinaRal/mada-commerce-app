@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:madacommerce/src/data/catalog/attribute.dart';
 import 'package:madacommerce/src/data/catalog/product.dart';
 
 import '../../support/fake_shop.dart';
@@ -24,9 +25,11 @@ void main() {
     expect(product.isEditable, isTrue);
   });
 
-  test('edits only simple products that MadaCommerce manages', () {
-    expect(read(shop.addProduct(type: 'variable')).isEditable, isFalse);
-    expect(read(shop.addProduct(type: 'grouped')).type, ProductType.other);
+  test('edits simple and variable products that MadaCommerce manages', () {
+    expect(read(shop.addProduct(type: 'variable')).isEditable, isTrue);
+    final grouped = read(shop.addProduct(type: 'grouped'));
+    expect(grouped.type, ProductType.other);
+    expect(grouped.isEditable, isFalse);
     final changed = read(
       shop.addProduct(compatible: false, reasons: ['sale_price_not_supported']),
     );
@@ -57,6 +60,8 @@ void main() {
           'sku': '',
           'short_description': '',
           'description': '',
+          'category_ids': <int>[],
+          'attributes': <Object>[],
         },
       );
       expect(
@@ -94,6 +99,99 @@ void main() {
       expect(
         stored.copyWith(priceType: PriceType.onRequest, regularPrice: '1'),
         stored.copyWith(priceType: PriceType.onRequest),
+      );
+    });
+
+    test('a variable product sends no price, and its attribute choices', () {
+      const size = GlobalProductAttribute(
+        attributeId: 5,
+        name: 'Size',
+        termIds: [18, 19],
+        variation: true,
+      );
+      final body = const ProductFields(
+        type: ProductType.variable,
+        name: 'Akanjo',
+        regularPrice: '100',
+        attributes: [size],
+      ).creation();
+
+      expect(body['type'], 'variable');
+      expect(body, isNot(contains('price_type')));
+      expect(body, isNot(contains('regular_price')));
+      expect(body['attributes'], [
+        {
+          'attribute_id': 5,
+          'term_ids': [18, 19],
+          'visible': true,
+          'variation': true,
+        },
+      ]);
+    });
+
+    test('a simple product never makes variations', () {
+      final body = const ProductFields(
+        name: 'Lamba',
+        regularPrice: '100',
+        attributes: [
+          CustomProductAttribute(
+            name: 'Matière',
+            options: ['Coton'],
+            variation: true,
+          ),
+        ],
+      ).creation();
+
+      expect(
+        (body['attributes'] as List).single,
+        containsPair('variation', false),
+      );
+    });
+
+    test('lists are sent whole when they change, whatever the order', () {
+      final before = stored.copyWith(categoryIds: [3, 1]);
+
+      expect(before.copyWith(categoryIds: [1, 3]).changesFrom(before), isEmpty);
+      expect(before.copyWith(categoryIds: []).changesFrom(before), {
+        'category_ids': <int>[],
+      });
+    });
+
+    test('tells when the attributes of the variations change', () {
+      const size = GlobalProductAttribute(
+        attributeId: 5,
+        name: 'Size',
+        termIds: [18],
+        variation: true,
+      );
+      final before = stored.copyWith(
+        type: ProductType.variable,
+        attributes: [size],
+      );
+
+      expect(
+        before
+            .copyWith(
+              attributes: [
+                size.withTerms([18, 19]),
+              ],
+            )
+            .variationAttributesChangedFrom(before),
+        isTrue,
+      );
+      expect(
+        before
+            .copyWith(
+              attributes: [
+                size,
+                const CustomProductAttribute(
+                  name: 'Matière',
+                  options: ['Coton'],
+                ),
+              ],
+            )
+            .variationAttributesChangedFrom(before),
+        isFalse,
       );
     });
   });

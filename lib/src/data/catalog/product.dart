@@ -1,6 +1,9 @@
 /// Product of the catalogue (`/products`).
 library;
 
+import 'dart:convert';
+
+import 'attribute.dart';
 import 'price.dart';
 
 /// Type of a product. Only simple and variable products are managed by
@@ -91,6 +94,7 @@ class Product {
     this.regularPrice,
     this.imageId,
     this.categoryIds = const [],
+    this.attributes = const [],
     this.variationIds = const [],
     this.dateModified,
     this.compatibility = const Compatibility(),
@@ -124,6 +128,10 @@ class Product {
       categoryIds: [
         for (final id in map['category_ids'] as List? ?? const []) id as int,
       ],
+      attributes: [
+        for (final attribute in map['attributes'] as List? ?? const [])
+          ProductAttribute.fromJson(attribute),
+      ],
       variationIds: [
         for (final id in map['variation_ids'] as List? ?? const []) id as int,
       ],
@@ -150,19 +158,27 @@ class Product {
   final String? regularPrice;
   final int? imageId;
   final List<int> categoryIds;
+  final List<ProductAttribute> attributes;
   final List<int> variationIds;
   final DateTime? dateModified;
   final Compatibility compatibility;
 
-  /// Whether the member can change it in the app: a simple product that
-  /// MadaCommerce can edit. Variable products come with their variations.
+  /// Whether the member can change it in the app: a simple or variable
+  /// product that MadaCommerce can edit.
   bool get isEditable =>
-      type == ProductType.simple && compatibility.isCompatible;
+      type != ProductType.other && compatibility.isCompatible;
+
+  /// Attributes the variations are made from.
+  List<ProductAttribute> get variationAttributes => [
+    for (final attribute in attributes)
+      if (attribute.variation) attribute,
+  ];
 }
 
-/// The fields of a simple product the member edits.
+/// The fields of a product the member edits.
 class ProductFields {
   const ProductFields({
+    this.type = ProductType.simple,
     this.name = '',
     this.status = ProductStatus.draft,
     this.priceType = PriceType.fixed,
@@ -170,10 +186,13 @@ class ProductFields {
     this.sku = '',
     this.shortDescription = '',
     this.description = '',
+    this.categoryIds = const [],
+    this.attributes = const [],
   });
 
   /// The fields of [product].
   factory ProductFields.of(Product product) => ProductFields(
+    type: product.type,
     name: product.name,
     status: product.status,
     priceType: product.priceType ?? PriceType.fixed,
@@ -181,10 +200,17 @@ class ProductFields {
     sku: product.sku,
     shortDescription: product.shortDescription,
     description: product.description,
+    categoryIds: product.categoryIds,
+    attributes: product.attributes,
   );
 
+  /// Simple or variable; it cannot change once the product exists.
+  final ProductType type;
   final String name;
   final ProductStatus status;
+
+  /// Price mode of a simple product. A variable product has none: its
+  /// variations carry the prices.
   final PriceType priceType;
 
   /// Price as typed, possibly with spaces between groups.
@@ -192,8 +218,13 @@ class ProductFields {
   final String sku;
   final String shortDescription;
   final String description;
+  final List<int> categoryIds;
+  final List<ProductAttribute> attributes;
+
+  bool get isVariable => type == ProductType.variable;
 
   ProductFields copyWith({
+    ProductType? type,
     String? name,
     ProductStatus? status,
     PriceType? priceType,
@@ -201,7 +232,10 @@ class ProductFields {
     String? sku,
     String? shortDescription,
     String? description,
+    List<int>? categoryIds,
+    List<ProductAttribute>? attributes,
   }) => ProductFields(
+    type: type ?? this.type,
     name: name ?? this.name,
     status: status ?? this.status,
     priceType: priceType ?? this.priceType,
@@ -209,38 +243,51 @@ class ProductFields {
     sku: sku ?? this.sku,
     shortDescription: shortDescription ?? this.shortDescription,
     description: description ?? this.description,
+    categoryIds: categoryIds ?? this.categoryIds,
+    attributes: attributes ?? this.attributes,
   );
 
   Map<String, Object?> _values() => {
     'name': name.trim(),
     'status': status.value,
-    'price_type': priceType.value,
-    'regular_price': priceType == PriceType.fixed
-        ? normalizePrice(regularPrice)
-        : null,
+    if (!isVariable) ...{
+      'price_type': priceType.value,
+      'regular_price': priceType == PriceType.fixed
+          ? normalizePrice(regularPrice)
+          : null,
+    },
     'sku': sku.trim(),
     'short_description': shortDescription,
     'description': description,
+    'category_ids': [...categoryIds]..sort(),
+    'attributes': [
+      for (final attribute in attributes)
+        // Only a variable product makes variations.
+        isVariable
+            ? attribute.toJson()
+            : attribute.withFlags(variation: false).toJson(),
+    ],
   };
 
-  /// Body of the creation of a simple product with these fields.
+  /// Body of the creation of a product with these fields.
   Map<String, Object?> creation() {
     final values = _values();
-    if (priceType == PriceType.onRequest) {
+    if (priceType == PriceType.onRequest || isVariable) {
       values.remove('regular_price');
     }
-    return {'type': 'simple', ...values};
+    return {'type': isVariable ? 'variable' : 'simple', ...values};
   }
 
   /// Body of the partial change from [before]: only the changed fields.
   ///
   /// The price mode is sent with a new price, which the shop checks together.
+  /// Lists replace the stored ones as a whole.
   Map<String, Object?> changesFrom(ProductFields before) {
     final now = _values();
     final then = before._values();
     final changes = {
       for (final MapEntry(:key, :value) in now.entries)
-        if (then[key] != value) key: value,
+        if (jsonEncode(then[key]) != jsonEncode(value)) key: value,
     };
     if (priceType == PriceType.onRequest) {
       // Changing the mode to on request removes the fixed price.
@@ -252,13 +299,23 @@ class ProductFields {
     return changes;
   }
 
+  /// Whether the attributes the variations are made from differ from those
+  /// of [before]: the variations follow them once saved.
+  bool variationAttributesChangedFrom(ProductFields before) =>
+      jsonEncode(_variationAttributes()) !=
+      jsonEncode(before._variationAttributes());
+
+  List<Object?> _variationAttributes() => [
+    for (final attribute in attributes)
+      if (attribute.variation) attribute.toJson(),
+  ];
+
   @override
   bool operator ==(Object other) =>
-      other is ProductFields && _sameMap(other._values(), _values());
+      other is ProductFields &&
+      other.type == type &&
+      jsonEncode(other._values()) == jsonEncode(_values());
 
   @override
-  int get hashCode => Object.hashAll(_values().values);
-
-  static bool _sameMap(Map<String, Object?> a, Map<String, Object?> b) =>
-      a.length == b.length && a.keys.every((key) => a[key] == b[key]);
+  int get hashCode => Object.hash(type, jsonEncode(_values()));
 }

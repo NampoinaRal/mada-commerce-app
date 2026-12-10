@@ -6,12 +6,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../application/catalog/product_editor_controller.dart';
 import '../../application/catalog/products_controller.dart';
+import '../../application/catalog/taxonomies_controller.dart';
+import '../../data/catalog/attribute.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/catalog/price.dart';
 import '../../data/catalog/product.dart';
 import '../auth/sign_in_screen.dart' show urlOpenerProvider;
+import '../dialogs.dart';
 import '../error_messages.dart';
 import '../routes.dart';
+import 'categories_screen.dart' show CategoryPickerScreen;
+import 'product_attribute_screen.dart';
 import 'product_labels.dart';
 
 /// Form of a new simple product, or of the product [id].
@@ -71,6 +76,9 @@ String _message(AppLocalizations l10n, Object error) =>
 
 /// Fields of the API shown in the form.
 const _formFields = {
+  'type',
+  'category_ids',
+  'attributes',
   'name',
   'status',
   'price_type',
@@ -101,6 +109,9 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   late final _description = TextEditingController(text: _initial.description);
   late ProductStatus _status = _initial.status;
   late PriceType _priceType = _initial.priceType;
+  late ProductType _type = _initial.type;
+  late List<int> _categoryIds = _initial.categoryIds;
+  late List<ProductAttribute> _attributes = _initial.attributes;
 
   /// Errors of the shop, by field, until the field is changed.
   Map<String, List<String>> _errors = const {};
@@ -116,6 +127,9 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   bool get _isNew => widget.edited == null;
 
   ProductFields get _fields => ProductFields(
+    type: _type,
+    categoryIds: _categoryIds,
+    attributes: _attributes,
     name: _name.text,
     status: _status,
     priceType: _priceType,
@@ -173,13 +187,13 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
           return;
         }
         _leaving = true;
-        messenger.showSnackBar(SnackBar(content: Text(l10n.productCreated)));
+        showMessageWith(messenger, l10n.productCreated);
         context.pushReplacement(Routes.product(created.id));
       } else {
         await ref
             .read(productEditorProvider(widget.edited!.product.id).notifier)
             .save(_fields);
-        messenger.showSnackBar(SnackBar(content: Text(l10n.productSaved)));
+        showMessageWith(messenger, l10n.productSaved);
       }
     } on ApiException catch (error) {
       if (!mounted) {
@@ -272,10 +286,6 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
         appBar: AppBar(
           title: Text(_isNew ? l10n.productNewTitle : l10n.productEditTitle),
           actions: [
-            TextButton(
-              onPressed: _busy || (!_isNew && !_isDirty) ? null : _save,
-              child: Text(_isNew ? l10n.productCreate : l10n.productSave),
-            ),
             if (edited != null)
               _ProductMenu(
                 edited,
@@ -283,6 +293,10 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                 onDeleted: () => _leaving = true,
               ),
           ],
+        ),
+        bottomNavigationBar: SaveBar(
+          label: _isNew ? l10n.productCreate : l10n.productSave,
+          onPressed: _busy || (!_isNew && !_isDirty) ? null : _save,
         ),
         body: Form(
           key: _form,
@@ -332,68 +346,106 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                         _errors = {..._errors}..remove('status');
                       }),
               ),
+              if (_isNew) ...[
+                const SizedBox(height: 16),
+                Text(
+                  l10n.productType,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                SegmentedButton<ProductType>(
+                  segments: [
+                    ButtonSegment(
+                      value: ProductType.simple,
+                      label: Text(l10n.productTypeSimple),
+                    ),
+                    ButtonSegment(
+                      value: ProductType.variable,
+                      label: Text(l10n.productTypeVariable),
+                    ),
+                  ],
+                  selected: {_type},
+                  onSelectionChanged: _busy
+                      ? null
+                      : (selected) => setState(() {
+                          _type = selected.single;
+                          _errors = {..._errors}..remove('type');
+                        }),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.productTypeVariableHint,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
               const SizedBox(height: 16),
               Text(
-                l10n.productPrice,
+                _type == ProductType.variable
+                    ? l10n.productVariations
+                    : l10n.productPrice,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
-              SegmentedButton<PriceType>(
-                segments: [
-                  ButtonSegment(
-                    value: PriceType.fixed,
-                    label: Text(l10n.productFixedPrice),
-                  ),
-                  ButtonSegment(
-                    value: PriceType.onRequest,
-                    label: Text(l10n.productOnRequest),
-                  ),
-                ],
-                selected: {_priceType},
-                onSelectionChanged: _busy
-                    ? null
-                    : (selected) => setState(() {
-                        _priceType = selected.single;
-                        _errors = {..._errors}
-                          ..remove('price_type')
-                          ..remove('regular_price');
-                      }),
-              ),
-              if (_errorOf('price_type') case final error?)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    error,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+              if (_type == ProductType.variable)
+                _VariationsEntry(product: edited?.product, isDirty: _isDirty)
+              else ...[
+                SegmentedButton<PriceType>(
+                  segments: [
+                    ButtonSegment(
+                      value: PriceType.fixed,
+                      label: Text(l10n.productFixedPrice),
+                    ),
+                    ButtonSegment(
+                      value: PriceType.onRequest,
+                      label: Text(l10n.productOnRequest),
+                    ),
+                  ],
+                  selected: {_priceType},
+                  onSelectionChanged: _busy
+                      ? null
+                      : (selected) => setState(() {
+                          _priceType = selected.single;
+                          _errors = {..._errors}
+                            ..remove('price_type')
+                            ..remove('regular_price');
+                        }),
+                ),
+                if (_errorOf('price_type') case final error?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      error,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                     ),
                   ),
-                ),
-              const SizedBox(height: 12),
-              if (_priceType == PriceType.fixed)
-                TextFormField(
-                  controller: _price,
-                  enabled: !_busy,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[\d\s]')),
-                  ],
-                  decoration: InputDecoration(
-                    labelText: l10n.productAmount,
-                    suffixText: 'Ar',
-                    helperText: isValidPrice(price)
-                        ? l10n.productAmountShown(formatPrice(price))
-                        : l10n.productAmountHint,
-                    errorText: _errorOf('regular_price'),
-                  ),
-                  onChanged: (_) => _clearError('regular_price'),
-                  validator: (value) =>
-                      isValidPrice(normalizePrice(value ?? ''))
-                      ? null
-                      : l10n.productAmountInvalid,
-                )
-              else
-                Text(l10n.productOnRequestHint),
+                const SizedBox(height: 12),
+                if (_priceType == PriceType.fixed)
+                  TextFormField(
+                    controller: _price,
+                    enabled: !_busy,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[\d\s]')),
+                    ],
+                    decoration: InputDecoration(
+                      labelText: l10n.productAmount,
+                      suffixText: 'Ar',
+                      helperText: isValidPrice(price)
+                          ? l10n.productAmountShown(formatPrice(price))
+                          : l10n.productAmountHint,
+                      errorText: _errorOf('regular_price'),
+                    ),
+                    onChanged: (_) => _clearError('regular_price'),
+                    validator: (value) =>
+                        isValidPrice(normalizePrice(value ?? ''))
+                        ? null
+                        : l10n.productAmountInvalid,
+                  )
+                else
+                  Text(l10n.productOnRequestHint),
+              ],
               const SizedBox(height: 24),
               TextFormField(
                 controller: _sku,
@@ -434,6 +486,29 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                 ),
                 onChanged: (_) => _clearError('description'),
               ),
+              const SizedBox(height: 24),
+              _CategoriesEntry(
+                ids: _categoryIds,
+                error: _errorOf('category_ids'),
+                onChanged: _busy
+                    ? null
+                    : (ids) => setState(() {
+                        _categoryIds = ids;
+                        _errors = {..._errors}..remove('category_ids');
+                      }),
+              ),
+              const SizedBox(height: 24),
+              _AttributesEntry(
+                attributes: _attributes,
+                isVariable: _type == ProductType.variable,
+                error: _errorOf('attributes'),
+                onChanged: _busy
+                    ? null
+                    : (attributes) => setState(() {
+                        _attributes = attributes;
+                        _errors = {..._errors}..remove('attributes');
+                      }),
+              ),
             ],
           ),
         ),
@@ -442,8 +517,279 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   }
 }
 
-/// A product the app cannot change: a variable product, or one changed
-/// outside MadaCommerce. It can be seen and moved to the trash.
+/// The variations of a variable product, opened on their own screen once
+/// the product is saved: they follow its stored attributes.
+class _VariationsEntry extends StatelessWidget {
+  const _VariationsEntry({required this.product, required this.isDirty});
+
+  /// The stored product, or null for a new one.
+  final Product? product;
+  final bool isDirty;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final product = this.product;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.productVariablePrice),
+        if (product == null)
+          Text(l10n.productVariationsAfterCreate)
+        else
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.style_outlined),
+            title: Text(l10n.productVariations),
+            subtitle: Text(
+              isDirty
+                  ? l10n.productVariationsSaveFirst
+                  : l10n.productVariationsSummary(product.variationIds.length),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            enabled: !isDirty,
+            onTap: () => context.push(Routes.variations(product.id)),
+          ),
+        Text(
+          l10n.productVariationsPublishHint,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
+class _CategoriesEntry extends ConsumerWidget {
+  const _CategoriesEntry({
+    required this.ids,
+    required this.onChanged,
+    this.error,
+  });
+
+  final List<int> ids;
+  final ValueChanged<List<int>>? onChanged;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final names = {
+      for (final category in ref.watch(categoriesProvider).value ?? const [])
+        category.id: category.name,
+    };
+    final chosen = [for (final id in ids) names[id] ?? '…'];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.productCategories,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.folder_outlined),
+          title: Text(
+            chosen.isEmpty ? l10n.productNoCategory : chosen.join(', '),
+          ),
+          subtitle: error == null
+              ? null
+              : Text(
+                  error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+          trailing: const Icon(Icons.chevron_right),
+          enabled: onChanged != null,
+          onTap: () async {
+            final picked = await Navigator.of(context).push<List<int>>(
+              MaterialPageRoute(
+                builder: (context) => CategoryPickerScreen(selected: ids),
+              ),
+            );
+            if (picked != null) {
+              onChanged?.call(picked);
+            }
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _AttributesEntry extends ConsumerWidget {
+  const _AttributesEntry({
+    required this.attributes,
+    required this.isVariable,
+    required this.onChanged,
+    this.error,
+  });
+
+  final List<ProductAttribute> attributes;
+  final bool isVariable;
+  final ValueChanged<List<ProductAttribute>>? onChanged;
+  final String? error;
+
+  Future<void> _edit(BuildContext context, int index) async {
+    final edit = await Navigator.of(context).push<AttributeEdit>(
+      MaterialPageRoute(
+        builder: (context) => ProductAttributeScreen(
+          attribute: attributes[index],
+          isVariable: isVariable,
+        ),
+      ),
+    );
+    if (edit == null) {
+      return;
+    }
+    final attribute = edit.attribute;
+    onChanged?.call([
+      for (final (i, other) in attributes.indexed)
+        if (i != index) other else ?attribute,
+    ]);
+  }
+
+  Future<void> _add(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final used = {
+      for (final attribute in attributes)
+        if (attribute is GlobalProductAttribute) attribute.attributeId,
+    };
+    final available = [
+      for (final attribute in ref.read(attributesProvider).value ?? const [])
+        if (!used.contains(attribute.id)) attribute,
+    ];
+    final choice = await showModalBottomSheet<ProductAttribute>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final attribute in available)
+              ListTile(
+                title: Text(attribute.name),
+                onTap: () => Navigator.pop(
+                  context,
+                  GlobalProductAttribute(
+                    attributeId: attribute.id,
+                    name: attribute.name,
+                    variation: isVariable,
+                  ),
+                ),
+              ),
+            if (available.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(l10n.productNoGlobalAttribute),
+              ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(l10n.productCustomAttribute),
+              onTap: () => Navigator.pop(
+                context,
+                CustomProductAttribute(name: '', variation: isVariable),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !context.mounted) {
+      return;
+    }
+    final edit = await Navigator.of(context).push<AttributeEdit>(
+      MaterialPageRoute(
+        builder: (context) => ProductAttributeScreen(
+          attribute: choice,
+          isVariable: isVariable,
+          isNew: true,
+        ),
+      ),
+    );
+    if (edit?.attribute case final attribute?) {
+      onChanged?.call([...attributes, attribute]);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    // Read ahead, for the choice of a new attribute.
+    ref.watch(attributesProvider);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.productAttributes,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        Text(
+          l10n.productAttributesHint,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        if (error != null)
+          Text(
+            error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        for (final (index, attribute) in attributes.indexed)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              attribute.name.isEmpty ? l10n.productUnnamed : attribute.name,
+            ),
+            subtitle: _AttributeSummary(attribute, isVariable: isVariable),
+            trailing: const Icon(Icons.chevron_right),
+            enabled: onChanged != null,
+            onTap: () => _edit(context, index),
+          ),
+        TextButton.icon(
+          onPressed: onChanged == null ? null : () => _add(context, ref),
+          icon: const Icon(Icons.add),
+          label: Text(l10n.productAddAttribute),
+        ),
+      ],
+    );
+  }
+}
+
+/// Values and flags of an attribute of a product, in one line.
+class _AttributeSummary extends ConsumerWidget {
+  const _AttributeSummary(this.attribute, {required this.isVariable});
+
+  final ProductAttribute attribute;
+  final bool isVariable;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final attribute = this.attribute;
+    final values = switch (attribute) {
+      GlobalProductAttribute(:final attributeId, :final termIds) => () {
+        final names = {
+          for (final term
+              in ref.watch(attributeTermsProvider(attributeId)).value ??
+                  const <AttributeTerm>[])
+            term.id: term.name,
+        };
+        return [for (final id in termIds) names[id] ?? '…'];
+      }(),
+      CustomProductAttribute(:final options) => options,
+    };
+    return Text(
+      [
+        if (values.isEmpty) l10n.productAttributeNoValue else values.join(', '),
+        if (isVariable && attribute.variation)
+          l10n.productAttributeForVariations,
+        if (!attribute.visible) l10n.productAttributeHidden,
+      ].join(' · '),
+    );
+  }
+}
+
+/// A product the app cannot change, because it was changed outside
+/// MadaCommerce. It can be seen and moved to the trash.
 class _ReadOnlyProduct extends StatelessWidget {
   const _ReadOnlyProduct(this.edited);
 
@@ -465,20 +811,14 @@ class _ReadOnlyProduct extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           Card(
-            color: compatibility.isCompatible
-                ? theme.colorScheme.secondaryContainer
-                : theme.colorScheme.errorContainer,
+            color: theme.colorScheme.errorContainer,
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 8,
                 children: [
-                  Text(
-                    compatibility.isCompatible
-                        ? l10n.productVariableNotice
-                        : l10n.productIncompatibleNotice,
-                  ),
+                  Text(l10n.productIncompatibleNotice),
                   for (final reason in compatibility.reasons)
                     Text('• ${compatibilityReason(l10n, reason)}'),
                 ],
@@ -579,22 +919,15 @@ class _ProductMenu extends ConsumerWidget {
       await ref
           .read(productEditorProvider(edited.product.id).notifier)
           .delete();
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.productDeleted(name))),
-      );
+      showMessageWith(messenger, l10n.productDeleted(name));
       onDeleted();
       if (context.mounted) {
         context.pop();
       }
     } on ApiException catch (error) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            error.isConflict
-                ? l10n.errorConflict
-                : apiErrorMessage(l10n, error),
-          ),
-        ),
+      showMessageWith(
+        messenger,
+        error.isConflict ? l10n.errorConflict : apiErrorMessage(l10n, error),
       );
     }
   }

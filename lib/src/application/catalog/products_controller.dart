@@ -1,15 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/api/api_client.dart';
 import '../../data/catalog/product.dart';
 import '../../data/catalog/products_api.dart';
 import '../auth/auth_controller.dart';
 import '../auth/auth_state.dart';
 
-/// Products of the shop of the signed-in member.
+/// API client of the shop of the signed-in member.
 ///
 /// Follows the connection only: renewing the tokens, which updates the
-/// member, does not read the products again.
-final productsApiProvider = Provider<ProductsApi>((ref) {
+/// member, does not read the catalogue again.
+final shopClientProvider = Provider<ApiClient>((ref) {
   final client = ref.watch(
     authControllerProvider.select(
       (state) => switch (state.value) {
@@ -21,8 +22,13 @@ final productsApiProvider = Provider<ProductsApi>((ref) {
   if (client == null) {
     throw StateError('No member is signed in.');
   }
-  return ProductsApi(client);
+  return client;
 });
+
+/// Products of the shop of the signed-in member.
+final productsApiProvider = Provider<ProductsApi>(
+  (ref) => ProductsApi(ref.watch(shopClientProvider)),
+);
 
 /// Search and filters of the product list.
 final productQueryProvider =

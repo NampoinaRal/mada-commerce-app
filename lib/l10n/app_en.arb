@@ -209,7 +209,6 @@
   "productDiscardBody": "The changes you made to this product are not saved.",
   "productDiscard": "Discard",
   "productKeepEditing": "Keep editing",
-  "productVariableNotice": "Variable products can be changed in the app soon. Until then, change them in WordPress Admin, MadaCommerce > Catalogue.",
   "productIncompatibleNotice": "This product was changed outside MadaCommerce, so it cannot be changed here. You can still move it to the trash.",
   "reasonUnsupportedType": "This type of product is not managed by MadaCommerce.",
   "reasonInvalidPrice": "The price is not a whole number of ariary.",
@@ -218,5 +217,208 @@
   "reasonParentPrice": "The variable product has its own price; prices belong to its variations.",
   "reasonVariationAttributes": "A variation does not match the attributes of the product.",
   "reasonNoValidVariation": "The product is published without any valid variation.",
-  "reasonOther": "Another setting of this product is not managed by MadaCommerce."
+  "reasonOther": "Another setting of this product is not managed by MadaCommerce.",
+  "homeCategories": "Categories",
+  "homeCategoriesHint": "Organise the products of the shop",
+  "homeAttributes": "Attributes",
+  "homeAttributesHint": "Sizes, colours and other choices, with their values",
+  "productType": "Type of product",
+  "productTypeSimple": "Simple",
+  "productTypeVariable": "With variations",
+  "productTypeVariableHint": "Variations, such as sizes or colours, each have their own price. The type cannot change once the product is created.",
+  "productVariablePrice": "Each variation has its own price.",
+  "productVariations": "Variations",
+  "productVariationsSummary": "{count, plural, =0{No variation yet} =1{1 variation} other{{count} variations}}",
+  "@productVariationsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productVariationsAfterCreate": "Create the product, then add its variations.",
+  "productVariationsSaveFirst": "Save your changes first.",
+  "productVariationsPublishHint": "A product with variations is published once it has at least one valid variation.",
+  "productCategories": "Categories",
+  "productNoCategory": "No category chosen",
+  "productAttributes": "Attributes",
+  "productAttributesHint": "Characteristics shown on the product page. A product with variations makes them from its attributes.",
+  "productAddAttribute": "Add an attribute",
+  "productCustomAttribute": "Attribute of this product only",
+  "productNoGlobalAttribute": "The shop has no other attribute. Create one in Attributes, or add an attribute of this product only.",
+  "productAttributeNoValue": "No value chosen",
+  "productAttributeForVariations": "For variations",
+  "productAttributeHidden": "Hidden on the product page",
+  "attributeValues": "Values",
+  "attributeVisible": "Shown on the product page",
+  "attributeForVariations": "Used for variations",
+  "attributeForVariationsHint": "Each variation chooses one of these values.",
+  "attributeRemove": "Remove from the product",
+  "attributeDone": "Done",
+  "attributeAddValue": "Add a value",
+  "attributeNewValue": "New value",
+  "attributeNoValues": "This attribute has no values yet.",
+  "attributeChooseValue": "Choose at least one value.",
+  "attributeName": "Name",
+  "attributeNameRequired": "Give the attribute a name.",
+  "attributeCustomValuesHint": "Type a value, then add it.",
+  "attributeRemoveValue": "Remove {value}",
+  "@attributeRemoveValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "variationsTitle": "Variations",
+  "variationsIntro": "Buyers choose a variation on the product page. Only valid variations can be chosen.",
+  "variationsNoAttribute": "Choose at least one attribute used for variations in the product first.",
+  "variationsEmpty": "No variation yet. Add one for each choice buyers can make.",
+  "variationsAdd": "Add a variation",
+  "variationAny": "any",
+  "variationAnyValue": "Any {attribute}",
+  "@variationAnyValue": {
+    "placeholders": {
+      "attribute": {
+        "type": "String"
+      }
+    }
+  },
+  "variationValue": "{attribute}: {value}",
+  "@variationValue": {
+    "placeholders": {
+      "attribute": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "variationInvalid": "Invalid",
+  "variationDisabled": "Disabled",
+  "variationNewTitle": "New variation",
+  "variationEditTitle": "Edit the variation",
+  "variationAdded": "Variation added.",
+  "variationSaved": "Variation saved.",
+  "variationDelete": "Delete",
+  "variationDeleteNamed": "Delete the variation {name}",
+  "@variationDeleteNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "variationDeleteTitle": "Delete this variation?",
+  "variationDeleteBody": "“{name}” is deleted for good.",
+  "@variationDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "variationDeleted": "Variation deleted.",
+  "categoriesTitle": "Categories",
+  "categoriesEmpty": "No categories yet.",
+  "categoriesAdd": "Add a category",
+  "categoryProducts": "{count, plural, =0{No product} =1{1 product} other{{count} products}}",
+  "@categoryProducts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "categoryNewTitle": "New category",
+  "categoryEditTitle": "Edit the category",
+  "categoryName": "Name",
+  "categoryNameRequired": "Give the category a name.",
+  "categoryParent": "Parent category",
+  "categoryTopLevel": "None (top level)",
+  "categoryDescription": "Description",
+  "categoryCreated": "Category created.",
+  "categorySaved": "Category saved.",
+  "categoryDelete": "Delete",
+  "categoryDeleteTitle": "Delete this category?",
+  "categoryDeleteBody": "“{name}” is deleted for good. A category with products or sub-categories cannot be deleted.",
+  "@categoryDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryDeleted": "“{name}” was deleted.",
+  "@categoryDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryPickerTitle": "Choose the categories",
+  "categoryPickerNew": "New category",
+  "attributesTitle": "Attributes",
+  "attributesIntro": "Attributes are shared by the products of the shop, such as Size or Colour.",
+  "attributesEmpty": "No attributes yet.",
+  "attributesAdd": "Add an attribute",
+  "attributeNewTitle": "New attribute",
+  "attributeSlug": "Identifier",
+  "attributeSlugHint": "Used in the addresses of the shop. Made from the name when empty.",
+  "attributeOrder": "Order of the values",
+  "attributeOrderCustom": "Custom order",
+  "attributeOrderName": "Name",
+  "attributeOrderNameNumeric": "Name (numbers in order)",
+  "attributeOrderCreation": "Creation order",
+  "attributeArchives": "A page per value",
+  "attributeArchivesHint": "The shop lists the products of each value on its own page.",
+  "attributeCreated": "Attribute created.",
+  "attributeSaved": "Attribute saved.",
+  "attributeDelete": "Delete the attribute",
+  "attributeDeleteTitle": "Delete this attribute?",
+  "attributeDeleteBody": "“{name}” and its values are deleted for good. An attribute used by products cannot be deleted.",
+  "@attributeDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "attributeDeleted": "“{name}” was deleted.",
+  "@attributeDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "termRename": "Rename",
+  "termRenameTitle": "Rename the value",
+  "termDeleteNamed": "Delete the value {name}",
+  "@termDeleteNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "termDeleteTitle": "Delete this value?",
+  "termDeleteBody": "“{name}” is deleted for good. A value used by products cannot be deleted.",
+  "@termDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "termDeleted": "Value deleted.",
+  "termAdded": "Value added.",
+  "termSaved": "Value renamed.",
+  "save": "Save",
+  "add": "Add",
+  "delete": "Delete",
+  "changedElsewhereTitle": "Changed on another device",
+  "changedElsewhereBody": "Someone changed this since you opened it. Reload it to see their changes: yours will be lost."
 }

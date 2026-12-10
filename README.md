@@ -9,7 +9,7 @@ The app lets the members of a shop manage its catalogue from their phone. It tal
 
 A WordPress administrator without one of these roles cannot use the app.
 
-> **Status:** in development (`0.x`). Members sign in, manage their sessions, and list, create and edit simple products. Variations, categories, attributes and images come next.
+> **Status:** in development (`0.x`). Members sign in, manage their sessions and manage the catalogue: products with or without variations, categories and attributes. Images come next.
 
 ## Requirements
 
@@ -46,14 +46,16 @@ Each device where a member signs in opens its own session on the shop:
 - "My sessions" lists the devices where the member is signed in, and closes one of them or all the others.
 - Signing out closes the session on the shop. When the shop cannot be reached, the app offers to sign out on the phone only.
 
-## Products
+## Catalogue
 
-Owners and Collaborators manage the products of the shop:
+Owners and Collaborators manage the catalogue of the shop:
 
-- The list shows the price, drafts and products changed outside MadaCommerce. It searches by name or reference, filters published products and drafts, sorts by last change or name, and loads the next products while scrolling.
-- A new product is a simple product, created as a draft. Its price is a whole number of ariary, or "on request" when no price is shown.
-- Changes are sent with the ETag of the product: when it was changed on another device in the meantime, the app offers to reload it. Leaving a form with unsaved changes asks first.
-- Variable products, and products changed outside MadaCommerce, are shown without being editable, with the reasons, and can be moved to the trash.
+- The product list shows the price, drafts and products changed outside MadaCommerce. It searches by name or reference, filters published products and drafts, sorts by last change or name, and loads the next products while scrolling.
+- A product is simple or has variations; the type is chosen when it is created. A simple product has a price, a whole number of ariary, or is "on request". A product with variations takes its variations from its attributes, and each variation has its own price, on request or not, and reference. Such a product is published once it has a valid variation.
+- A product has categories and attributes: global attributes of the shop with some of their values, or attributes of this product only. Each attribute can be hidden on the product page, and, for a product with variations, used for the variations.
+- The categories of the shop form a tree, and the global attributes have their values. Both are created, renamed and deleted from the app; the shop refuses to delete those still in use.
+- Changes are sent with the ETag of what was read: when it changed on another device in the meantime, the app offers to reload it. Leaving a product form with unsaved changes asks first.
+- Products changed outside MadaCommerce are shown without being editable, with the reasons, and can be moved to the trash.
 
 ## Development
 
