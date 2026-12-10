@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../application/auth/auth_controller.dart';
 import '../application/auth/auth_state.dart';
 import 'auth/sign_in_screen.dart';
+import 'catalog/product_form_screen.dart';
+import 'catalog/product_list_screen.dart';
 import 'home/home_screen.dart';
 import 'routes.dart';
 import 'sessions/sessions_screen.dart';
@@ -56,8 +58,28 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.sessions,
         builder: (context, state) => const SessionsScreen(),
       ),
+      GoRoute(
+        path: Routes.products,
+        builder: (context, state) => const ProductListScreen(),
+        routes: [
+          GoRoute(
+            path: 'new',
+            builder: (context, state) => const ProductFormScreen(),
+          ),
+          GoRoute(
+            path: ':id',
+            redirect: (context, state) =>
+                _productId(state) == null ? Routes.products : null,
+            builder: (context, state) =>
+                ProductFormScreen(id: _productId(state)),
+          ),
+        ],
+      ),
     ],
   );
   ref.onDispose(router.dispose);
   return router;
 });
+
+int? _productId(GoRouterState state) =>
+    int.tryParse(state.pathParameters['id'] ?? '');

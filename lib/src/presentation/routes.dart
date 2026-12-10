@@ -11,4 +11,13 @@ abstract final class Routes {
 
   /// Sessions of the member.
   static const sessions = '/sessions';
+
+  /// Products of the shop.
+  static const products = '/products';
+
+  /// Form of a new product.
+  static const newProduct = '/products/new';
+
+  /// Form of the product [id].
+  static String product(int id) => '/products/$id';
 }

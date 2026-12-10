@@ -31,6 +31,58 @@ class FakeShop {
 
   int _counter = 0;
 
+  /// Products by ID, as the API returns them, with a `_version` for ETags.
+  final products = <int, Map<String, dynamic>>{};
+  int _productId = 100;
+
+  /// Adds a product as if it had been created earlier.
+  Map<String, dynamic> addProduct({
+    String name = 'Lamba mena',
+    String type = 'simple',
+    String status = 'publish',
+    String? priceType = 'fixed',
+    String? price = '15000',
+    String sku = '',
+    bool compatible = true,
+    List<String> reasons = const [],
+    String modified = '2026-12-01T10:00:00Z',
+  }) {
+    final id = ++_productId;
+    return products[id] = {
+      'id': id,
+      'type': type,
+      'status': status,
+      'name': name,
+      'slug': name.toLowerCase().replaceAll(' ', '-'),
+      'permalink': '$site/product/$id/',
+      'description': '',
+      'short_description': '',
+      'sku': sku,
+      'price_type': type == 'variable' ? null : priceType,
+      'regular_price': type == 'variable' ? null : price,
+      'image_id': null,
+      'gallery_ids': <int>[],
+      'category_ids': <int>[],
+      'attributes': <Object>[],
+      'variation_ids': <int>[],
+      'date_created': modified,
+      'date_modified': modified,
+      'compatibility': {
+        'is_compatible': compatible,
+        'reasons': reasons,
+        'invalid_variation_ids': <int>[],
+      },
+      '_version': 1,
+    };
+  }
+
+  /// Changes a product as if from another device: its ETag changes.
+  void changeElsewhere(int id, Map<String, Object?> fields) {
+    products[id]!
+      ..addAll(fields)
+      ..update('_version', (version) => (version as int) + 1);
+  }
+
   String get site => 'https://$host';
 
   http.Client get client => MockClient(_handle);
@@ -133,6 +185,9 @@ class FakeShop {
       case ('GET', '/users/me'):
         return _json({'data': _user(current.email)});
     }
+    if (route == '/products' || route.startsWith('/products/')) {
+      return _products(request, route, body);
+    }
     if (request.method == 'DELETE' && route.startsWith('/auth/sessions/')) {
       final target = sessions[route.split('/').last];
       if (target == null ||
@@ -145,6 +200,158 @@ class FakeShop {
     }
     return _error(404, 'rest_no_route');
   }
+
+  http.Response _products(
+    http.Request request,
+    String route,
+    Map<String, dynamic> body,
+  ) {
+    if (route == '/products') {
+      return switch (request.method) {
+        'GET' => _listProducts(request.url.queryParameters),
+        'POST' => _createProduct(body),
+        _ => _error(404, 'rest_no_route'),
+      };
+    }
+    final product = products[int.tryParse(route.split('/').last)];
+    if (product == null || product['status'] == 'trash') {
+      return _error(404, 'product_not_found');
+    }
+    if (request.method == 'GET') {
+      return _product(product);
+    }
+    final ifMatch = request.headers['If-Match'];
+    if (ifMatch == null) {
+      return _error(428, 'precondition_required');
+    }
+    if (ifMatch != _etag(product)) {
+      return _error(412, 'precondition_failed');
+    }
+    if (request.method == 'DELETE') {
+      product['status'] = 'trash';
+      return http.Response('', 204);
+    }
+    if (product['compatibility']['is_compatible'] != true) {
+      return _error(422, 'product_incompatible');
+    }
+    final errors = _validateProduct({...product, ...body}, body);
+    if (errors.isNotEmpty) {
+      return _validation(errors);
+    }
+    product
+      ..addAll(body)
+      ..update('_version', (version) => (version as int) + 1);
+    if (product['price_type'] == 'on_request') {
+      product['regular_price'] = null;
+    }
+    return _product(product);
+  }
+
+  http.Response _listProducts(Map<String, String> query) {
+    final search = (query['search'] ?? '').toLowerCase();
+    final page = int.parse(query['page'] ?? '1');
+    final perPage = int.parse(query['per_page'] ?? '20');
+    final matching = products.values
+        .where((p) => p['status'] != 'trash')
+        .where((p) => query['status'] == null || p['status'] == query['status'])
+        .where(
+          (p) =>
+              search.isEmpty ||
+              (p['name'] as String).toLowerCase().contains(search) ||
+              (p['sku'] as String).toLowerCase().contains(search),
+        )
+        .toList();
+    final byName = query['orderby'] == 'name';
+    matching.sort(
+      (a, b) => byName
+          ? (a['name'] as String).compareTo(b['name'] as String)
+          : (b['date_modified'] as String).compareTo(
+              a['date_modified'] as String,
+            ),
+    );
+    final total = matching.length;
+    return _json({
+      'data': [
+        for (final product in matching.skip((page - 1) * perPage).take(perPage))
+          _public(product),
+      ],
+      'meta': {
+        'page': page,
+        'per_page': perPage,
+        'total': total,
+        'total_pages': total == 0 ? 0 : (total + perPage - 1) ~/ perPage,
+      },
+    });
+  }
+
+  http.Response _createProduct(Map<String, dynamic> body) {
+    final errors = _validateProduct(body, body);
+    if (body['type'] != 'simple' && body['type'] != 'variable') {
+      errors['type'] = ['Choose simple or variable.'];
+    }
+    if (errors.isNotEmpty) {
+      return _validation(errors);
+    }
+    final product = addProduct(
+      name: body['name'] as String,
+      status: body['status'] as String? ?? 'draft',
+      priceType:
+          body['price_type'] as String? ??
+          (body['regular_price'] == null ? 'on_request' : 'fixed'),
+      price: body['regular_price'] as String?,
+      sku: body['sku'] as String? ?? '',
+      modified: '2026-12-10T08:00:00Z',
+    );
+    product
+      ..['description'] = body['description'] ?? ''
+      ..['short_description'] = body['short_description'] ?? '';
+    return _json({'data': _public(product)}, 201);
+  }
+
+  Map<String, List<String>> _validateProduct(
+    Map<String, dynamic> product,
+    Map<String, dynamic> sent,
+  ) {
+    final errors = <String, List<String>>{};
+    if ((product['name'] as String? ?? '').trim().isEmpty) {
+      errors['name'] = ['The name is required.'];
+    }
+    final price = product['regular_price'];
+    if (product['price_type'] == 'fixed' &&
+        (price is! String || !RegExp(r'^[1-9]\d*$').hasMatch(price))) {
+      errors['regular_price'] = ['The price must be greater than zero.'];
+    }
+    final sku = sent['sku'];
+    if (sku is String &&
+        sku.isNotEmpty &&
+        products.values.any(
+          (p) => p['sku'] == sku && p['id'] != product['id'],
+        )) {
+      errors['sku'] = ['This reference is already used.'];
+    }
+    return errors;
+  }
+
+  static String _etag(Map<String, dynamic> product) =>
+      '"${product['id']}-${product['_version']}"';
+
+  static Map<String, dynamic> _public(Map<String, dynamic> product) =>
+      {...product}..remove('_version');
+
+  static http.Response _product(Map<String, dynamic> product) => http.Response(
+    jsonEncode({'data': _public(product)}),
+    200,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'etag': _etag(product),
+    },
+  );
+
+  static http.Response _validation(Map<String, List<String>> errors) => _json({
+    'code': 'validation_error',
+    'message': 'The submitted data is invalid.',
+    'data': {'status': 422, 'errors': errors},
+  }, 422);
 
   http.Response _login(Map<String, dynamic> body) {
     final email = body['email'];
