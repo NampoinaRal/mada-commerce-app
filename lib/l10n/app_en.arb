@@ -482,5 +482,240 @@
   },
   "errorMediaInUse": "This image is still used on the site. Remove it from the products, categories and pages that use it first.",
   "errorMediaTooLarge": "This image is too large for the shop.",
-  "errorMediaType": "Only JPEG, PNG and WebP images are accepted."
+  "errorMediaType": "Only JPEG, PNG and WebP images are accepted.",
+  "homeSettings": "Shop settings",
+  "homeSettingsHint": "Name and ways to send the cart",
+  "homeMembers": "Members",
+  "homeMembersHint": "The people who manage the shop with you",
+  "settingsTitle": "Shop settings",
+  "settingsShopName": "Shop name",
+  "settingsShopNameRequired": "Enter the name of the shop.",
+  "settingsContactTitle": "Sending the cart",
+  "settingsContactHint": "Buyers send their cart to the shop on the channels turned on here.",
+  "settingsNoChannel": "No channel is on: buyers cannot send their cart.",
+  "settingsWhatsapp": "WhatsApp",
+  "settingsWhatsappPhone": "WhatsApp number",
+  "settingsWhatsappPhoneHint": "International format, for example 261340000000",
+  "settingsMessenger": "Messenger",
+  "settingsMessengerUrl": "Messenger link",
+  "settingsMessengerUrlHint": "For example https://m.me/your.page",
+  "settingsContactRequired": "Fill in this contact before turning the channel on.",
+  "settingsSaved": "Settings saved.",
+  "settingsDiscardBody": "The changes you made to the settings are not saved.",
+  "membersTitle": "Members",
+  "membersTab": "Members",
+  "invitationsTab": "Invitations",
+  "membersSearch": "Search by name or email",
+  "membersNone": "No member matches.",
+  "memberYou": "{name} (you)",
+  "@memberYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberRoleOwner": "Owner",
+  "memberRoleCollaborator": "Collaborator",
+  "memberInactive": "{role} · deactivated",
+  "@memberInactive": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "memberActions": "Actions for {name}",
+  "@memberActions": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberMakeOwner": "Make Owner",
+  "memberMakeOwnerTitle": "Make {name} an Owner?",
+  "@memberMakeOwnerTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberMakeOwnerBody": "Owners manage the settings and the members, including the other Owners.",
+  "memberMadeOwner": "{name} is now an Owner.",
+  "@memberMadeOwner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberMakeCollaborator": "Make Collaborator",
+  "memberMakeCollaboratorTitle": "Make {name} a Collaborator?",
+  "@memberMakeCollaboratorTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberMakeCollaboratorBody": "Collaborators keep the catalogue, but no longer manage the settings or the members.",
+  "memberMadeCollaborator": "{name} is now a Collaborator.",
+  "@memberMadeCollaborator": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberDeactivate": "Deactivate",
+  "memberDeactivateTitle": "Deactivate {name}?",
+  "@memberDeactivateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberDeactivateBody": "They can no longer use MadaCommerce, on the site or in the app, until you reactivate them. They are signed out of the app now.",
+  "memberDeactivated": "{name} is deactivated.",
+  "@memberDeactivated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberReactivate": "Reactivate",
+  "memberReactivateTitle": "Reactivate {name}?",
+  "@memberReactivateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberReactivateBody": "They get back the access of their role.",
+  "memberReactivated": "{name} is reactivated.",
+  "@memberReactivated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberRevoke": "Remove the access",
+  "memberRevokeTitle": "Remove the access of {name}?",
+  "@memberRevokeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberRevokeBody": "They leave the shop and are signed out of the app. Their WordPress account and the products they created are kept. To give them access again, invite them.",
+  "memberRevoked": "{name} no longer has access to the shop.",
+  "@memberRevoked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "invitationsAdd": "Invite",
+  "invitationsNone": "No invitation yet. Invite a collaborator to manage the catalogue with you.",
+  "inviteTitle": "Invite a collaborator",
+  "inviteBody": "The person receives an email with a link valid for seven days. They join as a Collaborator: they manage the catalogue, not the settings or the members.",
+  "inviteEmail": "Email address",
+  "inviteEmailInvalid": "Enter a valid email address.",
+  "inviteSend": "Send",
+  "invitationSent": "Invitation sent to {email}.",
+  "@invitationSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "invitationResent": "Invitation sent again to {email}. The previous link no longer works.",
+  "@invitationResent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "invitationNotSent": "The invitation to {email} is saved, but the email could not be sent. Check that the site can send emails, then send it again.",
+  "@invitationNotSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "invitationPending": "Waiting for an answer · valid until {date}",
+  "@invitationPending": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "invitationAccepted": "Accepted · sent on {date}",
+  "@invitationAccepted": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "invitationExpired": "Expired on {date}",
+  "@invitationExpired": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "invitationCancelled": "Cancelled · sent on {date}",
+  "@invitationCancelled": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "invitationActions": "Actions for {email}",
+  "@invitationActions": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "invitationResend": "Send again",
+  "invitationCancel": "Cancel the invitation",
+  "invitationCancelTitle": "Cancel the invitation to {email}?",
+  "@invitationCancelTitle": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "invitationCancelBody": "The link in the email will no longer work. You can invite this address again later.",
+  "invitationCancelDone": "Invitation to {email} cancelled. Its link no longer works.",
+  "@invitationCancelDone": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "errorLastOwner": "The shop needs at least one active Owner. Make another member Owner first.",
+  "errorSelfChange": "You cannot change your own role, status or access. Ask another Owner.",
+  "errorAlreadyMember": "The account with this address is already a member of the shop.",
+  "errorInvitationActive": "An invitation is already waiting for this address. Send it again instead.",
+  "errorInvitationClosed": "This invitation was already accepted or cancelled. Create a new invitation if needed."
 }

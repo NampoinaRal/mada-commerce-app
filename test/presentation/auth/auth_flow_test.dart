@@ -184,6 +184,8 @@ void main() {
     final tablet = shop.openSession(deviceName: 'Galaxy Tab');
     await launch(tester);
 
+    // Below the catalogue and the Owner's screens on the home.
+    await tester.scrollUntilVisible(find.text('My sessions'), 200);
     await tester.tap(find.text('My sessions'));
     await tester.pumpAndSettle();
     expect(find.text('Pixel 7'), findsOneWidget);
@@ -208,6 +210,8 @@ void main() {
     await launch(tester);
     shop.offline = true;
 
+    // Below the catalogue and the Owner's screens on the home.
+    await tester.scrollUntilVisible(find.text('Sign out'), 200);
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
     expect(find.text('Shop unreachable'), findsOneWidget);

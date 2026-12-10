@@ -45,16 +45,29 @@ Future<bool> confirmReload(BuildContext context) {
 }
 
 /// Asks the member for a name; returns it, or null when they cancel.
+///
+/// [message] explains the question above the field. [check] returns the
+/// error of a text that cannot be sent, or null.
 Future<String?> askText(
   BuildContext context, {
   required String title,
   required String label,
   required String action,
   String initial = '',
+  String? message,
+  TextInputType keyboardType = TextInputType.text,
+  String? Function(String text)? check,
 }) => showDialog<String>(
   context: context,
-  builder: (context) =>
-      _TextDialog(title: title, label: label, action: action, initial: initial),
+  builder: (context) => _TextDialog(
+    title: title,
+    label: label,
+    action: action,
+    initial: initial,
+    message: message,
+    keyboardType: keyboardType,
+    check: check,
+  ),
 );
 
 class _TextDialog extends StatefulWidget {
@@ -63,12 +76,18 @@ class _TextDialog extends StatefulWidget {
     required this.label,
     required this.action,
     required this.initial,
+    this.message,
+    this.keyboardType = TextInputType.text,
+    this.check,
   });
 
   final String title;
   final String label;
   final String action;
   final String initial;
+  final String? message;
+  final TextInputType keyboardType;
+  final String? Function(String text)? check;
 
   @override
   State<_TextDialog> createState() => _TextDialogState();
@@ -76,6 +95,7 @@ class _TextDialog extends StatefulWidget {
 
 class _TextDialogState extends State<_TextDialog> {
   late final _text = TextEditingController(text: widget.initial);
+  String? _error;
 
   @override
   void dispose() {
@@ -84,9 +104,16 @@ class _TextDialogState extends State<_TextDialog> {
   }
 
   void _submit() {
-    if (_text.text.trim().isNotEmpty) {
-      Navigator.pop(context, _text.text.trim());
+    final text = _text.text.trim();
+    if (text.isEmpty) {
+      return;
     }
+    final error = widget.check?.call(text);
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    Navigator.pop(context, text);
   }
 
   @override
@@ -94,12 +121,39 @@ class _TextDialogState extends State<_TextDialog> {
     final l10n = AppLocalizations.of(context);
     return AlertDialog(
       title: Text(widget.title),
-      content: TextField(
-        controller: _text,
-        autofocus: true,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(labelText: widget.label),
-        onSubmitted: (_) => _submit(),
+      // Scrolls when large text makes the explanation taller than the
+      // dialog.
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (widget.message case final message?) ...[
+              Text(message),
+              const SizedBox(height: 16),
+            ],
+            TextField(
+              controller: _text,
+              autofocus: true,
+              keyboardType: widget.keyboardType,
+              textCapitalization: widget.keyboardType == TextInputType.text
+                  ? TextCapitalization.sentences
+                  : TextCapitalization.none,
+              autocorrect: widget.keyboardType == TextInputType.text,
+              decoration: InputDecoration(
+                labelText: widget.label,
+                errorText: _error,
+                errorMaxLines: 3,
+              ),
+              onChanged: (_) {
+                if (_error != null) {
+                  setState(() => _error = null);
+                }
+              },
+              onSubmitted: (_) => _submit(),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(

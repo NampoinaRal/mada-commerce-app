@@ -25,6 +25,16 @@ String apiErrorMessage(AppLocalizations l10n, ApiException error) {
       return l10n.errorMediaTooLarge;
     case 'media_type_not_allowed':
       return l10n.errorMediaType;
+    case 'last_owner_protected':
+      return l10n.errorLastOwner;
+    case 'self_role_change_forbidden':
+      return l10n.errorSelfChange;
+    case 'already_member':
+      return l10n.errorAlreadyMember;
+    case 'invitation_already_active':
+      return l10n.errorInvitationActive;
+    case 'invitation_not_pending':
+      return l10n.errorInvitationClosed;
   }
 
   if (error.isConflict) {

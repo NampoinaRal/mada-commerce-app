@@ -77,6 +77,20 @@ class HomeScreen extends ConsumerWidget {
               subtitle: Text(l10n.homeImagesHint),
               onTap: () => context.push(Routes.images),
             ),
+          if (member.can(Capability.manageSettings))
+            ListTile(
+              leading: const Icon(Icons.storefront_outlined),
+              title: Text(l10n.homeSettings),
+              subtitle: Text(l10n.homeSettingsHint),
+              onTap: () => context.push(Routes.settings),
+            ),
+          if (member.can(Capability.manageMembers))
+            ListTile(
+              leading: const Icon(Icons.group_outlined),
+              title: Text(l10n.homeMembers),
+              subtitle: Text(l10n.homeMembersHint),
+              onTap: () => context.push(Routes.members),
+            ),
           ListTile(
             leading: const Icon(Icons.devices_outlined),
             title: Text(l10n.homeSessions),
