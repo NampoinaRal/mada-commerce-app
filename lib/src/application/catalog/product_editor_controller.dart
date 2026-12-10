@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/catalog/product.dart';
 import 'products_controller.dart';
+import 'variations_controller.dart';
 
 /// A product being edited: as the shop last returned it, with its ETag.
 class EditedProduct {
@@ -45,7 +46,10 @@ class ProductEditorController extends AsyncNotifier<EditedProduct> {
     final saved = await ref
         .read(productsApiProvider)
         .update(id, etag: current.etag, changes: changes);
-    ref.invalidate(productListProvider);
+    ref
+      ..invalidate(productListProvider)
+      // Whether each variation is valid follows the product's attributes.
+      ..invalidate(variationsProvider(id));
     if (ref.mounted) {
       state = AsyncData(EditedProduct(saved.data, saved.etag ?? ''));
     }

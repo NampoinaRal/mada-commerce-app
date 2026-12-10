@@ -6,6 +6,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../application/auth/sessions_controller.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/auth/auth_api.dart';
+import '../dialogs.dart';
 import '../error_messages.dart';
 
 /// The sessions of the member, one per device, with the closing of those of
@@ -210,10 +211,8 @@ Future<void> _run(
   final l10n = AppLocalizations.of(context);
   try {
     await action();
-    messenger.showSnackBar(SnackBar(content: Text(done)));
+    showMessageWith(messenger, done);
   } on ApiException catch (error) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(apiErrorMessage(l10n, error))),
-    );
+    showMessageWith(messenger, apiErrorMessage(l10n, error));
   }
 }

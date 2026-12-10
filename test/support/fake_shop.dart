@@ -31,6 +31,20 @@ class FakeShop {
 
   int _counter = 0;
 
+  /// Categories by ID, as the API returns them, with a `_version`.
+  final categories = <int, Map<String, dynamic>>{};
+
+  /// Global attributes by ID.
+  final attributes = <int, Map<String, dynamic>>{};
+
+  /// Values of each global attribute: attribute ID → term ID → term.
+  final terms = <int, Map<int, Map<String, dynamic>>>{};
+
+  /// Variations by ID.
+  final variations = <int, Map<String, dynamic>>{};
+
+  int _taxonomyId = 10;
+
   /// Products by ID, as the API returns them, with a `_version` for ETags.
   final products = <int, Map<String, dynamic>>{};
   int _productId = 100;
@@ -185,8 +199,17 @@ class FakeShop {
       case ('GET', '/users/me'):
         return _json({'data': _user(current.email)});
     }
+    if (RegExp(r'^/products/\d+/variations').hasMatch(route)) {
+      return _variations(request, route, body);
+    }
     if (route == '/products' || route.startsWith('/products/')) {
       return _products(request, route, body);
+    }
+    if (route == '/categories' || route.startsWith('/categories/')) {
+      return _categories(request, route, body);
+    }
+    if (route == '/attributes' || route.startsWith('/attributes/')) {
+      return _attributes(request, route, body);
     }
     if (request.method == 'DELETE' && route.startsWith('/auth/sessions/')) {
       final target = sessions[route.split('/').last];
@@ -238,9 +261,15 @@ class FakeShop {
     if (errors.isNotEmpty) {
       return _validation(errors);
     }
+    if (product['type'] == 'variable' &&
+        body['status'] == 'publish' &&
+        !_hasValidVariation(product)) {
+      return _error(422, 'variation_required');
+    }
     product
       ..addAll(body)
       ..update('_version', (version) => (version as int) + 1);
+    _nameAttributes(product);
     if (product['price_type'] == 'on_request') {
       product['regular_price'] = null;
     }
@@ -292,7 +321,11 @@ class FakeShop {
     if (errors.isNotEmpty) {
       return _validation(errors);
     }
+    if (body['type'] == 'variable' && body['status'] == 'publish') {
+      return _error(422, 'variation_required');
+    }
     final product = addProduct(
+      type: body['type'] as String,
       name: body['name'] as String,
       status: body['status'] as String? ?? 'draft',
       priceType:
@@ -304,7 +337,10 @@ class FakeShop {
     );
     product
       ..['description'] = body['description'] ?? ''
-      ..['short_description'] = body['short_description'] ?? '';
+      ..['short_description'] = body['short_description'] ?? ''
+      ..['category_ids'] = body['category_ids'] ?? <int>[]
+      ..['attributes'] = body['attributes'] ?? <Object>[];
+    _nameAttributes(product);
     return _json({'data': _public(product)}, 201);
   }
 
@@ -317,7 +353,26 @@ class FakeShop {
       errors['name'] = ['The name is required.'];
     }
     final price = product['regular_price'];
-    if (product['price_type'] == 'fixed' &&
+    for (final id in sent['category_ids'] as List? ?? const []) {
+      if (!categories.containsKey(id)) {
+        errors['category_ids'] = ['Unknown category.'];
+      }
+    }
+    for (final attribute in sent['attributes'] as List? ?? const []) {
+      final map = attribute as Map<String, dynamic>;
+      if (map['variation'] == true && product['type'] != 'variable') {
+        errors['attributes'] = ['Only a variable product has variations.'];
+      }
+      if (map['attribute_id'] case final int id) {
+        final known = terms[id];
+        if (known == null ||
+            (map['term_ids'] as List).any((term) => !known.containsKey(term))) {
+          errors['attributes'] = ['Unknown attribute or value.'];
+        }
+      }
+    }
+    if (product['type'] == 'simple' &&
+        product['price_type'] == 'fixed' &&
         (price is! String || !RegExp(r'^[1-9]\d*$').hasMatch(price))) {
       errors['regular_price'] = ['The price must be greater than zero.'];
     }
@@ -509,4 +564,428 @@ class MemoryCredentialStore implements CredentialStore {
 
   @override
   Future<Uri?> lastSite() async => site;
+}
+
+/// Categories, attributes and variations of [FakeShop], as the plugin
+/// manages them.
+extension FakeCatalog on FakeShop {
+  Map<String, dynamic> addCategory(String name, {int? parent}) {
+    final id = ++_taxonomyId;
+    return categories[id] = {
+      'id': id,
+      'name': name,
+      'slug': name.toLowerCase(),
+      'description': '',
+      'parent': parent,
+      'image_id': null,
+      '_version': 1,
+    };
+  }
+
+  Map<String, dynamic> addAttribute(String name, List<String> values) {
+    final id = ++_taxonomyId;
+    terms[id] = {};
+    for (final value in values) {
+      addTerm(id, value);
+    }
+    return attributes[id] = {
+      'id': id,
+      'name': name,
+      'slug': name.toLowerCase(),
+      'type': 'select',
+      'order_by': 'menu_order',
+      'has_archives': false,
+      '_version': 1,
+    };
+  }
+
+  Map<String, dynamic> addTerm(int attributeId, String name) {
+    final id = ++_taxonomyId;
+    return terms[attributeId]![id] = {
+      'id': id,
+      'name': name,
+      'slug': name.toLowerCase(),
+      'description': '',
+      '_version': 1,
+    };
+  }
+
+  /// ID of the value [name] of the attribute [attributeId].
+  int termId(int attributeId, String name) =>
+      terms[attributeId]!.values.firstWhere(
+            (term) => term['name'] == name,
+          )['id']
+          as int;
+
+  Map<String, dynamic> addVariation(
+    int productId, {
+    required List<Map<String, Object?>> values,
+    String? price = '15000',
+    String sku = '',
+  }) {
+    final id = ++_productId;
+    final variation = variations[id] = {
+      'id': id,
+      'parent_id': productId,
+      'enabled': true,
+      'attributes': values,
+      'sku': sku,
+      'price_type': price == null ? 'on_request' : 'fixed',
+      'regular_price': price,
+      'image_id': null,
+      'date_created': '2026-12-10T08:00:00Z',
+      'date_modified': '2026-12-10T08:00:00Z',
+      '_version': 1,
+    };
+    (products[productId]!['variation_ids'] as List).add(id);
+    return variation;
+  }
+
+  void _nameAttributes(Map<String, dynamic> product) {
+    product['attributes'] = [
+      for (final attribute in product['attributes'] as List)
+        if ((attribute as Map)['attribute_id'] case final int id)
+          {...attribute, 'name': attributes[id]?['name'] ?? ''}
+        else
+          attribute,
+    ];
+  }
+
+  static int _bump(Map<String, dynamic> item) =>
+      item['_version'] = (item['_version'] as int) + 1;
+
+  static String _tag(String kind, Map<String, dynamic> item) =>
+      '"$kind-${item['id']}-${item['_version']}"';
+
+  static http.Response _item(
+    String kind,
+    Map<String, dynamic> item, [
+    int status = 200,
+  ]) => http.Response(
+    jsonEncode({
+      'data': {...item}..remove('_version'),
+    }),
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'etag': _tag(kind, item),
+    },
+  );
+
+  static http.Response _page(List<Map<String, dynamic>> items) =>
+      FakeShop._json({
+        'data': [
+          for (final item in items) {...item}..remove('_version'),
+        ],
+        'meta': {
+          'page': 1,
+          'per_page': 100,
+          'total': items.length,
+          'total_pages': items.isEmpty ? 0 : 1,
+        },
+      });
+
+  /// Checks `If-Match` of a change; returns the refusal, or null.
+  static http.Response? _precondition(
+    http.Request request,
+    String kind,
+    Map<String, dynamic> item,
+  ) {
+    final ifMatch = request.headers['If-Match'];
+    if (ifMatch == null) {
+      return FakeShop._error(428, 'precondition_required');
+    }
+    return ifMatch == _tag(kind, item)
+        ? null
+        : FakeShop._error(412, 'precondition_failed');
+  }
+
+  Iterable<Map<String, dynamic>> get _liveProducts =>
+      products.values.where((product) => product['status'] != 'trash');
+
+  http.Response _categories(
+    http.Request request,
+    String route,
+    Map<String, dynamic> body,
+  ) {
+    String? nameError(Map<String, dynamic> category) {
+      final name = (category['name'] as String? ?? '').trim();
+      if (name.isEmpty) {
+        return 'The name is required.';
+      }
+      final taken = categories.values.any(
+        (other) =>
+            other['id'] != category['id'] &&
+            other['parent'] == category['parent'] &&
+            other['name'] == name,
+      );
+      return taken ? 'A category with this name already exists here.' : null;
+    }
+
+    Map<String, dynamic> counted(Map<String, dynamic> category) => {
+      ...category,
+      'product_count': _liveProducts
+          .where((p) => (p['category_ids'] as List).contains(category['id']))
+          .length,
+    };
+
+    if (route == '/categories') {
+      if (request.method == 'GET') {
+        return _page([for (final c in categories.values) counted(c)]);
+      }
+      final error = nameError({...body, 'id': null});
+      if (error != null) {
+        return FakeShop._validation({
+          'name': [error],
+        });
+      }
+      final created = addCategory(
+        (body['name'] as String).trim(),
+        parent: body['parent'] as int?,
+      )..['description'] = body['description'] ?? '';
+      return _item('category', counted(created), 201);
+    }
+    final category = categories[int.tryParse(route.split('/').last)];
+    if (category == null) {
+      return FakeShop._error(404, 'category_not_found');
+    }
+    if (request.method == 'GET') {
+      return _item('category', counted(category));
+    }
+    if (_precondition(request, 'category', category) case final refusal?) {
+      return refusal;
+    }
+    if (request.method == 'DELETE') {
+      final hasChildren = categories.values.any(
+        (other) => other['parent'] == category['id'],
+      );
+      if (counted(category)['product_count'] as int > 0 || hasChildren) {
+        return FakeShop._error(409, 'category_not_empty');
+      }
+      categories.remove(category['id']);
+      return http.Response('', 204);
+    }
+    final error = nameError({...category, ...body});
+    if (error != null) {
+      return FakeShop._validation({
+        'name': [error],
+      });
+    }
+    category.addAll(body);
+    _bump(category);
+    return _item('category', counted(category));
+  }
+
+  bool _usesTerm(int attributeId, int? termId) => _liveProducts.any(
+    (product) => (product['attributes'] as List).any(
+      (attribute) =>
+          attribute['attribute_id'] == attributeId &&
+          (termId == null || (attribute['term_ids'] as List).contains(termId)),
+    ),
+  );
+
+  http.Response _attributes(
+    http.Request request,
+    String route,
+    Map<String, dynamic> body,
+  ) {
+    final parts = route.split('/');
+    if (route == '/attributes') {
+      if (request.method == 'GET') {
+        return _page(attributes.values.toList());
+      }
+      if ((body['name'] as String? ?? '').trim().isEmpty) {
+        return FakeShop._validation({
+          'name': ['The name is required.'],
+        });
+      }
+      return _item(
+        'attribute',
+        addAttribute((body['name'] as String).trim(), const []),
+        201,
+      );
+    }
+    final attribute = attributes[int.tryParse(parts[2])];
+    if (attribute == null) {
+      return FakeShop._error(404, 'attribute_not_found');
+    }
+    final id = attribute['id'] as int;
+    if (parts.length == 3) {
+      if (request.method == 'GET') {
+        return _item('attribute', attribute);
+      }
+      if (_precondition(request, 'attribute', attribute) case final refusal?) {
+        return refusal;
+      }
+      if (request.method == 'DELETE') {
+        if (_usesTerm(id, null)) {
+          return FakeShop._error(409, 'attribute_in_use');
+        }
+        attributes.remove(id);
+        terms.remove(id);
+        return http.Response('', 204);
+      }
+      attribute.addAll(body);
+      _bump(attribute);
+      return _item('attribute', attribute);
+    }
+    final values = terms[id]!;
+    if (parts.length == 4) {
+      if (request.method == 'GET') {
+        return _page(values.values.toList());
+      }
+      final name = (body['name'] as String? ?? '').trim();
+      if (name.isEmpty || values.values.any((term) => term['name'] == name)) {
+        return FakeShop._validation({
+          'name': ['This value already exists.'],
+        });
+      }
+      return _item('term', addTerm(id, name), 201);
+    }
+    final term = values[int.tryParse(parts[4])];
+    if (term == null) {
+      return FakeShop._error(404, 'term_not_found');
+    }
+    if (request.method == 'GET') {
+      return _item('term', term);
+    }
+    if (_precondition(request, 'term', term) case final refusal?) {
+      return refusal;
+    }
+    if (request.method == 'DELETE') {
+      if (_usesTerm(id, term['id'] as int)) {
+        return FakeShop._error(409, 'term_in_use');
+      }
+      values.remove(term['id']);
+      return http.Response('', 204);
+    }
+    term.addAll(body);
+    _bump(term);
+    return _item('term', term);
+  }
+
+  /// Whether [variation] matches the variation attributes of its product
+  /// and has a valid price.
+  bool _isValid(Map<String, dynamic> variation) {
+    final product = products[variation['parent_id']]!;
+    final price = variation['regular_price'];
+    if (variation['price_type'] == 'fixed' &&
+        (price is! String || !RegExp(r'^[1-9]\d*$').hasMatch(price))) {
+      return false;
+    }
+    for (final value in variation['attributes'] as List) {
+      final parent = (product['attributes'] as List).where(
+        (attribute) =>
+            attribute['variation'] == true &&
+            (value['attribute_id'] != null
+                ? attribute['attribute_id'] == value['attribute_id']
+                : attribute['name'] == value['name']),
+      );
+      if (parent.isEmpty) {
+        return false;
+      }
+      final chosen = value['term_id'] ?? value['option'];
+      final allowed =
+          parent.first['term_ids'] ?? parent.first['options'] as List;
+      if (chosen != null && !(allowed as List).contains(chosen)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  bool _hasValidVariation(Map<String, dynamic> product) => variations.values
+      .any((v) => v['parent_id'] == product['id'] && _isValid(v));
+
+  Map<String, dynamic> _withValidity(Map<String, dynamic> variation) {
+    final valid = _isValid(variation);
+    return {
+      ...variation,
+      'is_valid': valid,
+      'reasons': valid ? <String>[] : ['invalid_variation_attributes'],
+    };
+  }
+
+  http.Response _variations(
+    http.Request request,
+    String route,
+    Map<String, dynamic> body,
+  ) {
+    final parts = route.split('/');
+    final product = products[int.parse(parts[2])];
+    if (product == null || product['status'] == 'trash') {
+      return FakeShop._error(404, 'product_not_found');
+    }
+    if (product['type'] != 'variable') {
+      return FakeShop._error(422, 'invalid_product_type');
+    }
+    final productId = product['id'] as int;
+    Map<String, List<String>> invalid(Map<String, dynamic> variation) {
+      final price = variation['regular_price'];
+      return variation['price_type'] == 'fixed' &&
+              (price is! String || !RegExp(r'^[1-9]\d*$').hasMatch(price))
+          ? {
+              'regular_price': ['The price must be greater than zero.'],
+            }
+          : {};
+    }
+
+    if (parts.length == 4) {
+      if (request.method == 'GET') {
+        return _page([
+          for (final v in variations.values)
+            if (v['parent_id'] == productId) _withValidity(v),
+        ]);
+      }
+      final errors = invalid(body);
+      if (errors.isNotEmpty) {
+        return FakeShop._validation(errors);
+      }
+      final created = addVariation(
+        productId,
+        values: [
+          for (final value in body['attributes'] as List? ?? const [])
+            Map<String, Object?>.from(value as Map),
+        ],
+        price: body['price_type'] == 'on_request'
+            ? null
+            : body['regular_price'] as String?,
+        sku: body['sku'] as String? ?? '',
+      );
+      return _item('variation', _withValidity(created), 201);
+    }
+    final variation = variations[int.tryParse(parts[4])];
+    if (variation == null || variation['parent_id'] != productId) {
+      return FakeShop._error(404, 'variation_not_found');
+    }
+    if (request.method == 'GET') {
+      return _item('variation', _withValidity(variation));
+    }
+    if (_precondition(request, 'variation', variation) case final refusal?) {
+      return refusal;
+    }
+    if (request.method == 'DELETE') {
+      final otherValid = variations.values.any(
+        (v) => v['parent_id'] == productId && v != variation && _isValid(v),
+      );
+      if (product['status'] == 'publish' &&
+          _isValid(variation) &&
+          !otherValid) {
+        return FakeShop._error(409, 'last_variation_protected');
+      }
+      variations.remove(variation['id']);
+      (product['variation_ids'] as List).remove(variation['id']);
+      return http.Response('', 204);
+    }
+    final errors = invalid({...variation, ...body});
+    if (errors.isNotEmpty) {
+      return FakeShop._validation(errors);
+    }
+    variation.addAll(body);
+    if (variation['price_type'] == 'on_request') {
+      variation['regular_price'] = null;
+    }
+    _bump(variation);
+    return _item('variation', _withValidity(variation));
+  }
 }

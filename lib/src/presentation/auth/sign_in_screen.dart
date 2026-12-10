@@ -7,6 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../application/auth/auth_controller.dart';
 import '../../application/auth/auth_state.dart';
 import '../../data/api/site_address.dart';
+import '../dialogs.dart';
 import 'auth_messages.dart';
 
 /// Opens an address in the browser of the device.
@@ -114,8 +115,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     );
     final opened = await ref.read(urlOpenerProvider)(page);
     if (!opened && mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.signInBrowserFailed)));
+      showMessage(context, l10n.signInBrowserFailed);
     }
   }
 

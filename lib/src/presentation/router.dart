@@ -5,8 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../application/auth/auth_controller.dart';
 import '../application/auth/auth_state.dart';
 import 'auth/sign_in_screen.dart';
+import 'catalog/attributes_screen.dart';
+import 'catalog/categories_screen.dart';
 import 'catalog/product_form_screen.dart';
 import 'catalog/product_list_screen.dart';
+import 'catalog/variations_screen.dart';
 import 'home/home_screen.dart';
 import 'routes.dart';
 import 'sessions/sessions_screen.dart';
@@ -72,6 +75,61 @@ final routerProvider = Provider<GoRouter>((ref) {
                 _productId(state) == null ? Routes.products : null,
             builder: (context, state) =>
                 ProductFormScreen(id: _productId(state)),
+            routes: [
+              GoRoute(
+                path: 'variations',
+                builder: (context, state) =>
+                    VariationsScreen(productId: _productId(state)!),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    builder: (context, state) =>
+                        VariationFormScreen(productId: _productId(state)!),
+                  ),
+                  GoRoute(
+                    path: ':variationId',
+                    redirect: (context, state) =>
+                        _idOf(state, 'variationId') == null
+                        ? Routes.variations(_productId(state)!)
+                        : null,
+                    builder: (context, state) => VariationFormScreen(
+                      productId: _productId(state)!,
+                      id: _idOf(state, 'variationId'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.categories,
+        builder: (context, state) => const CategoriesScreen(),
+        routes: [
+          GoRoute(
+            path: 'new',
+            builder: (context, state) => const CategoryFormScreen(),
+          ),
+          GoRoute(
+            path: ':id',
+            redirect: (context, state) =>
+                _idOf(state, 'id') == null ? Routes.categories : null,
+            builder: (context, state) =>
+                CategoryFormScreen(id: _idOf(state, 'id')),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.attributes,
+        builder: (context, state) => const AttributesScreen(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            redirect: (context, state) =>
+                _idOf(state, 'id') == null ? Routes.attributes : null,
+            builder: (context, state) =>
+                AttributeScreen(id: _idOf(state, 'id')!),
           ),
         ],
       ),
@@ -81,5 +139,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-int? _productId(GoRouterState state) =>
-    int.tryParse(state.pathParameters['id'] ?? '');
+int? _productId(GoRouterState state) => _idOf(state, 'id');
+
+int? _idOf(GoRouterState state, String parameter) =>
+    int.tryParse(state.pathParameters[parameter] ?? '');
