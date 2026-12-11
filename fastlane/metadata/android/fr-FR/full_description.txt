@@ -1,0 +1,27 @@
+MadaCommerce aide les commerçants malgaches à présenter leurs produits en ligne. Vos clients parcourent votre catalogue sur votre site, choisissent leurs produits et vous envoient leur sélection par WhatsApp ou Messenger. Vous gardez la relation avec eux : pas de paiement en ligne, pas de commission.
+
+Cette application vous permet de gérer votre boutique depuis votre téléphone, où que vous soyez.
+
+<b>Votre catalogue dans votre poche</b>
+• Ajoutez un produit en quelques gestes : nom, prix en ariary ou « prix sur demande », description.
+• Prenez vos produits en photo directement avec le téléphone : l’image est réduite avant l’envoi, pour économiser vos données mobiles.
+• Gérez les produits avec variations : tailles, couleurs, chacune avec son prix et sa photo.
+• Classez vos produits par catégories et par attributs.
+• Publiez un produit ou gardez-le en brouillon.
+• Recherchez un produit par son nom ou sa référence.
+
+<b>Travaillez en équipe</b>
+• L’Owner gère le catalogue, les réglages de la boutique, les membres et les invitations.
+• Les Collaborators gèrent le catalogue.
+• Réglez le numéro WhatsApp et le lien Messenger qui reçoivent les sélections de vos clients.
+
+<b>Sûre et respectueuse de votre vie privée</b>
+• L’application ne communique qu’avec votre boutique, toujours en HTTPS.
+• Votre session est protégée par le stockage sécurisé du téléphone.
+• Aucune publicité, aucun pistage, aucune donnée envoyée à l’éditeur.
+
+<b>Ce qu’il vous faut</b>
+Un site WordPress avec WooCommerce et l’extension MadaCommerce, gratuite et libre, et un compte de membre sur cette boutique. L’application ne crée pas de boutique : elle gère une boutique existante.
+
+<b>Logiciel libre</b>
+MadaCommerce est un logiciel libre sous licence MPL 2.0. Le code de l’application et de l’extension est public sur GitHub : github.com/NampoinaRal
