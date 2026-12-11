@@ -159,6 +159,7 @@
   "productName": "Name",
   "productPublishSwitch": "Published",
   "productPublishHint": "Visible on the shop. Off: kept as a draft, visible to members only.",
+  "productPublishVariableHint": "Visible on the shop once it has a valid variation. Off: kept as a draft, visible to members only.",
   "productPrice": "Price",
   "productFixedPrice": "Fixed price",
   "productOnRequest": "On request",
