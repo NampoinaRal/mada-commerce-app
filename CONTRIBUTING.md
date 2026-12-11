@@ -55,6 +55,27 @@ Check user-visible changes on an Android device or emulator, and on iOS when the
 
 A failing critical test (authentication, token renewal, secure storage, permissions, catalogue forms) blocks the merge.
 
+## Releases
+
+Maintainers publish a version by following the [release checklist](.github/release-checklist.md): a release branch that sets the version and dates the changelog, the automated and manual checks, then a signed tag `vX.Y.Z` on `main`. The release workflow then builds the app, signs it with the release key and publishes the APKs in GitHub Releases, with the version's section of `CHANGELOG.md` as notes (`tool/release-notes.sh X.Y.Z` prints them). It keeps the app bundle for Google Play as an artifact of the run.
+
+### Release key
+
+Release builds are signed with the MadaCommerce key, the one Google Play uses too, so that an APK from GitHub Releases and the Google Play version update each other. The key and its passwords never enter the repository:
+
+- On a maintainer's computer, `android/key.properties` (ignored by Git) points to the key:
+
+  ```properties
+  storeFile=/absolute/path/to/madacommerce-release.jks
+  storePassword=…
+  keyAlias=madacommerce
+  keyPassword=…
+  ```
+
+- In GitHub Actions, the release workflow writes this file from the secrets `ANDROID_KEYSTORE_BASE64` (the key, from `base64 -w0 madacommerce-release.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`, and fails when one is missing.
+
+Without `android/key.properties`, release builds are signed with the debug key, so that `flutter run --release` works for every contributor; such builds are never published.
+
 ## Changelog
 
 Add a line to the `Unreleased` section of [CHANGELOG.md](CHANGELOG.md) for every user-visible change.

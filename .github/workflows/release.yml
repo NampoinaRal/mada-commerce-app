@@ -1,0 +1,112 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish the Android app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the tag matches the app version
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          grep -qE "^version: ${VERSION//./\\.}\+[0-9]+$" pubspec.yaml
+
+      - name: Extract the release notes from CHANGELOG.md
+        run: tool/release-notes.sh "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/release-notes.md"
+
+      - name: Install the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The secret ANDROID_${name} is missing: a release is never signed with the debug key."
+              exit 1
+            fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+
+      - name: Analyse and test
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+      - name: Build the app bundle for Google Play and the APKs for GitHub
+        run: |
+          flutter build appbundle --release
+          flutter build apk --release --split-per-abi
+
+      - name: Check the signatures and name the files
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          mkdir dist
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            apk="build/app/outputs/flutter-apk/app-${abi}-release.apk"
+            certs="$("$APKSIGNER" verify --print-certs "$apk")"
+            if grep -q "CN=Android Debug" <<< "$certs"; then
+              echo "::error::${apk} is signed with the debug key."
+              exit 1
+            fi
+            cp "$apk" "dist/madacommerce-${VERSION}-${abi}.apk"
+          done
+          (cd dist && sha256sum *.apk > SHA256SUMS)
+          grep "Signer #1 certificate SHA-256 digest" <<< "$certs"
+          cp build/app/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/madacommerce-${VERSION}.aab"
+
+      - name: Keep the app bundle for Google Play
+        uses: actions/upload-artifact@v4
+        with:
+          name: madacommerce-${{ github.ref_name }}-aab
+          path: ${{ runner.temp }}/madacommerce-*.aab
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat >> "$RUNNER_TEMP/release-notes.md" <<'EOF'
+
+          ### Install on Android
+
+          Download the APK of your phone, `arm64-v8a` for most phones and `armeabi-v7a` for older ones, open it and allow the installation. These APKs are signed with the same key as the app on Google Play, so each one updates the other. `SHA256SUMS` lists the checksums of the files.
+          EOF
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "MadaCommerce app ${GITHUB_REF_NAME#v}" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --verify-tag
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" android/key.properties
