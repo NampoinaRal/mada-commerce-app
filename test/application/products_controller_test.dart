@@ -144,7 +144,7 @@ void main() {
             ),
           );
 
-      expect(created.status, ProductStatus.draft);
+      expect(created.status, ProductStatus.publish);
       expect(created.priceType, PriceType.onRequest);
       expect(
         (await c.read(productListProvider.future)).items.single.name,

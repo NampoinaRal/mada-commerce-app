@@ -353,7 +353,12 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(l10n.productPublishSwitch),
-                subtitle: Text(_errorOf('status') ?? l10n.productPublishHint),
+                subtitle: Text(
+                  _errorOf('status') ??
+                      (_isNew && _type == ProductType.variable
+                          ? l10n.productPublishVariableHint
+                          : l10n.productPublishHint),
+                ),
                 value: _status == ProductStatus.publish,
                 onChanged: _busy
                     ? null

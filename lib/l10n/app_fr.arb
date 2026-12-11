@@ -93,6 +93,7 @@
   "productName": "Nom",
   "productPublishSwitch": "Publié",
   "productPublishHint": "Visible sur la boutique. Désactivé : gardé en brouillon, visible des membres seulement.",
+  "productPublishVariableHint": "Visible sur la boutique dès qu’il aura une variation valide. Désactivé : gardé en brouillon, visible des membres seulement.",
   "productPrice": "Prix",
   "productFixedPrice": "Prix fixe",
   "productOnRequest": "Sur demande",

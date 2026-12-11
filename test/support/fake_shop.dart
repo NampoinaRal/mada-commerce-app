@@ -326,6 +326,10 @@ class FakeShop {
         !_hasValidVariation(product)) {
       return _error(422, 'variation_required');
     }
+    // A status chosen by a member replaces the automatic publication.
+    if (body.containsKey('status')) {
+      product.remove('_publish_when_ready');
+    }
     product
       ..addAll(body)
       ..update('_version', (version) => (version as int) + 1);
@@ -384,10 +388,15 @@ class FakeShop {
     if (body['type'] == 'variable' && body['status'] == 'publish') {
       return _error(422, 'variation_required');
     }
+    // Without a status, a simple product is published, and a variable one
+    // waits for its first valid variation, as the plugin does.
+    final waits = body['type'] == 'variable' && body['status'] == null;
     final product = addProduct(
       type: body['type'] as String,
       name: body['name'] as String,
-      status: body['status'] as String? ?? 'draft',
+      status:
+          body['status'] as String? ??
+          (body['type'] == 'variable' ? 'draft' : 'publish'),
       priceType:
           body['price_type'] as String? ??
           (body['regular_price'] == null ? 'on_request' : 'fixed'),
@@ -403,6 +412,9 @@ class FakeShop {
       ..['gallery_ids'] = body['gallery_ids'] ?? <int>[]
       ..['attributes'] = body['attributes'] ?? <Object>[];
     _nameAttributes(product);
+    if (waits) {
+      product['_publish_when_ready'] = true;
+    }
     return _json({'data': _public(product)}, 201);
   }
 
@@ -462,7 +474,9 @@ class FakeShop {
       '"${product['id']}-${product['_version']}"';
 
   static Map<String, dynamic> _public(Map<String, dynamic> product) =>
-      {...product}..remove('_version');
+      {...product}
+        ..remove('_version')
+        ..remove('_publish_when_ready');
 
   static http.Response _product(Map<String, dynamic> product) => http.Response(
     jsonEncode({'data': _public(product)}),
@@ -1035,6 +1049,7 @@ extension FakeCatalog on FakeShop {
             : body['regular_price'] as String?,
         sku: body['sku'] as String? ?? '',
       )..['image_id'] = body['image_id'];
+      _publishWhenReady(product);
       return _item('variation', _withValidity(created), 201);
     }
     final variation = variations[int.tryParse(parts[4])];
@@ -1072,7 +1087,23 @@ extension FakeCatalog on FakeShop {
       variation['regular_price'] = null;
     }
     _bump(variation);
+    _publishWhenReady(product);
     return _item('variation', _withValidity(variation));
+  }
+
+  /// Publishes a new variable product with its first valid variation.
+  void _publishWhenReady(Map<String, dynamic> product) {
+    if (product['_publish_when_ready'] != true) {
+      return;
+    }
+    if (product['status'] != 'draft') {
+      product.remove('_publish_when_ready');
+    } else if (_hasValidVariation(product)) {
+      product
+        ..remove('_publish_when_ready')
+        ..['status'] = 'publish'
+        ..update('_version', (version) => (version as int) + 1);
+    }
   }
 
   /// Adds an image as if it had been sent earlier.

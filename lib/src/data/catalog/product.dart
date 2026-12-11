@@ -192,7 +192,7 @@ class ProductFields {
   const ProductFields({
     this.type = ProductType.simple,
     this.name = '',
-    this.status = ProductStatus.draft,
+    this.status = ProductStatus.publish,
     this.priceType = PriceType.fixed,
     this.regularPrice = '',
     this.sku = '',
@@ -310,6 +310,12 @@ class ProductFields {
     }
     if (galleryIds.isEmpty) {
       values.remove('gallery_ids');
+    }
+    // A new variable product has no variation yet: without a status, the shop
+    // keeps it as a draft and publishes it with its first valid variation. A
+    // draft chosen on purpose is sent.
+    if (isVariable && status == ProductStatus.publish) {
+      values.remove('status');
     }
     return {'type': isVariable ? 'variable' : 'simple', ...values};
   }

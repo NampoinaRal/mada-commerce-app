@@ -146,7 +146,9 @@ void main() {
     expect(find.text('Product 0'), findsOneWidget);
   });
 
-  testWidgets('creates a draft, checking the fields first', (tester) async {
+  testWidgets('creates a published product, checking the fields first', (
+    tester,
+  ) async {
     await openProducts(tester);
     await tapText(tester, 'Add a product');
 
@@ -166,7 +168,7 @@ void main() {
     expect(find.text('Product created.'), findsOneWidget);
     expect(find.text('Edit product'), findsOneWidget);
     final created = shop.products.values.single;
-    expect(created['status'], 'draft');
+    expect(created['status'], 'publish');
     expect(created['regular_price'], '2500');
 
     // Back to the list, which shows the new product.

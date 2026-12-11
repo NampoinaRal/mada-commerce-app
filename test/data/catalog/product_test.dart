@@ -54,7 +54,7 @@ void main() {
         {
           'type': 'simple',
           'name': 'Satroka',
-          'status': 'draft',
+          'status': 'publish',
           'price_type': 'fixed',
           'regular_price': '2500',
           'sku': '',
@@ -71,6 +71,20 @@ void main() {
           regularPrice: '2500',
         ).creation(),
         isNot(contains('regular_price')),
+      );
+    });
+
+    test('a new variable product lets the shop publish it with its first '
+        'valid variation', () {
+      const variable = ProductFields(
+        name: 'Akanjo',
+        type: ProductType.variable,
+      );
+
+      expect(variable.creation(), isNot(contains('status')));
+      expect(
+        variable.copyWith(status: ProductStatus.draft).creation()['status'],
+        'draft',
       );
     });
 

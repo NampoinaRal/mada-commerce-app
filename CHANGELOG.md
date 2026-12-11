@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- New products are published by default: saving a product puts it on the shop. A new product with variations stays a draft until its first valid variation, then the shop publishes it, unless the member switched "Published" off. Needs the MadaCommerce plugin with the same change.
 - Settings of the shop, for Owners: its name, and the WhatsApp number and Messenger link buyers send their cart to, each turned on or off. A warning shows when no channel is on.
 - Members, for Owners: the members with their role and status, a search by name or email, and the change of role, the deactivation, the reactivation and the removal of access, each confirmed. Invitations: an email address is invited as a Collaborator, and an invitation is sent again or cancelled; the app tells when the site could not send the email. The refusals of the shop (last active Owner, own access, address already a member or already invited) are explained in the app.
 

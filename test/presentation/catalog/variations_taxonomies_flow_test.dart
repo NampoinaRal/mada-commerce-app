@@ -143,13 +143,12 @@ void main() {
     expect(find.text('Size: M'), findsOneWidget);
     expect(find.text('25 000 Ar'), findsOneWidget);
 
+    // Created without a status, the product is published with its first
+    // valid variation.
+    expect(product['status'], 'publish');
     await back(tester);
     expect(find.text('1 variation'), findsOneWidget);
-    await tester.tap(find.byType(Switch).first);
-    await tester.pump();
-    await tap(tester, 'Save');
-    expect(find.text('Product saved.'), findsOneWidget);
-    expect(product['status'], 'publish');
+    expect(tester.widget<Switch>(find.byType(Switch).first).value, isTrue);
   });
 
   testWidgets('shows invalid variations, and edits and deletes them', (
