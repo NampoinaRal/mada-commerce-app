@@ -1,0 +1,27 @@
+MadaCommerce helps Malagasy merchants show their products online. Buyers browse your catalogue on your website, choose their products and send you their selection by WhatsApp or Messenger. You keep the relationship with them: no online payment, no commission.
+
+This app lets you manage your shop from your phone, wherever you are.
+
+<b>Your catalogue in your pocket</b>
+• Add a product in a few taps: name, price in ariary or "price on request", description.
+• Take photos of your products with the phone: images are reduced before they are sent, to save your mobile data.
+• Manage products with variations, such as sizes and colours, each with its price and photo.
+• Organise your products in categories and attributes.
+• Publish a product or keep it as a draft.
+• Search a product by name or reference.
+
+<b>Work as a team</b>
+• The Owner manages the catalogue, the shop settings, the members and the invitations.
+• Collaborators manage the catalogue.
+• Set the WhatsApp number and the Messenger link that receive your buyers' selections.
+
+<b>Secure and respectful of your privacy</b>
+• The app talks only to your shop, always over HTTPS.
+• Your session is protected by the secure storage of the phone.
+• No advertising, no tracking, no data sent to the publisher.
+
+<b>What you need</b>
+A WordPress site with WooCommerce and the MadaCommerce plugin, free and open source, and a member account on that shop. The app does not create a shop: it manages an existing one.
+
+<b>Open source</b>
+MadaCommerce is open source software under the MPL 2.0 licence. The code of the app and of the plugin is public on GitHub: github.com/NampoinaRal

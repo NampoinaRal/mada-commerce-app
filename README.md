@@ -67,6 +67,10 @@ Owners also manage the shop, as in WordPress Admin; Collaborators do not see the
 - "Members": the members of the shop, searched by name or email, with their role and status. An Owner makes a member Owner or Collaborator, deactivates or reactivates them, or removes their access; each change is confirmed. A deactivated member, or one whose access is removed, is signed out of the app at once. Nobody changes their own role, status or access, and the shop keeps at least one active Owner.
 - "Invitations": an Owner invites an email address as a Collaborator; the person receives a link valid for seven days. An invitation waiting for an answer, or expired, can be sent again, with a new link, or cancelled. The app tells when the site could not send the email.
 
+## Privacy
+
+The app talks only to the shop the member signs in to, and sends nothing to the publisher or to any other company: no advertising, analytics or tracking. See the [privacy policy](PRIVACY.md) ([en français](PRIVACY.fr.md)). The Google Play setup, store listing and Data safety answers are in [docs/google-play.md](docs/google-play.md).
+
 ## Development
 
 ```bash
